@@ -82,6 +82,49 @@ mod compile {
     }
 
     #[test]
+    fn unrelated_modules_leave_unit_names_unchanged() {
+        let compile = |modules: serde_json::Value| {
+            let input = serde_json::json!({
+                "imports": {
+                    "config.ts": {"zyzz": null},
+                    "dep.ts": {"./config.js": "config.ts"},
+                    "aside.ts": {"./config.js": "config.ts"},
+                    "page.ts": {"./config.js": "config.ts", "./dep.js": "dep.ts"}
+                },
+                "composition": "independent",
+                "development": false,
+                "lean": true,
+                "modules": modules,
+                "references": true,
+                "shared": "all"
+            });
+            let output: serde_json::Value =
+                serde_json::from_str(&api::call("graph.compile", &input.to_string())).unwrap();
+
+            let code = output["modules"]["page.ts"]["code"]
+                .as_str()
+                .unwrap_or_default();
+            let start = code.find("className:\"").map_or(0, |index| index + 11);
+
+            code.get(start..)
+                .unwrap_or_default()
+                .split('"')
+                .next()
+                .unwrap_or_default()
+                .to_owned()
+        };
+        let config = "import {defineConfig} from 'zyzz';export const {style}=defineConfig({});";
+        let dep = "import {style} from './config.js';export const dep=style({color:'red',padding:'2px'});";
+        let aside = "import {style} from './config.js';export const aside=style({color:'red',margin:'3px'});";
+        let page = "import {style} from './config.js';import {dep} from './dep.js';export const page=style({color:'red',margin:'1px'});export const view=()=>[dep(),page()];";
+
+        // A merged graph names a module as the compile of its own import closure does, whichever
+        // unrelated module registered an equal body first.
+        insta::assert_snapshot!(compile(serde_json::json!({"config.ts": config, "dep.ts": dep, "page.ts": page})), @"z_l2Sppt0 z_mn3kxv1");
+        insta::assert_snapshot!(compile(serde_json::json!({"config.ts": config, "aside.ts": aside, "dep.ts": dep, "page.ts": page})), @"z_l2Sppt0 z_mn3kxv1");
+    }
+
+    #[test]
     fn empty_graph() {
         insta::assert_snapshot!(
             api::call("graph.compile", r#"{"modules":{}}"#),

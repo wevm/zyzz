@@ -271,7 +271,8 @@ struct Entry {
 /// Shares unit names across the compilations of one graph.
 #[derive(Clone, Debug, Default)]
 pub struct Registry {
-    names: FxHashMap<Box<str>, Entry>,
+    /// Each body's names, one for every owner that introduced its own.
+    names: FxHashMap<Box<str>, Vec<Entry>>,
 }
 
 impl Registry {
@@ -282,17 +283,26 @@ impl Registry {
 
     /// Registers a name as introduced by an owner, as an earlier compilation in this table would.
     pub fn insert(&mut self, key: &str, name: &str, owner: &str) {
-        self.names.entry(key.into()).or_insert_with(|| Entry {
-            name: name.into(),
-            owner: owner.into(),
-        });
+        let entries = self.names.entry(key.into()).or_default();
+
+        if !entries.iter().any(|entry| &*entry.owner == owner) {
+            entries.push(Entry {
+                name: name.into(),
+                owner: owner.into(),
+            });
+        }
     }
 
-    /// A borrowed name stays tied to its first owner, so later modules can resolve it.
+    /// A borrowed name stays tied to the owner that introduced it, so later modules can resolve
+    /// it. Of the visible owners, the first by identity names the body, so the choice depends on
+    /// which owners are visible and not on the order other modules compiled in. A graph that
+    /// merges several closures then names each module as the compile of its closure alone does.
     fn borrow(&self, key: &str, visible: &Visibility) -> Option<&str> {
         self.names
-            .get(key)
+            .get(key)?
+            .iter()
             .filter(|entry| visible.includes(&entry.owner))
+            .min_by(|left, right| left.owner.cmp(&right.owner))
             .map(|entry| &*entry.name)
     }
 
@@ -311,7 +321,7 @@ impl Registry {
             }
         }
 
-        for (key, decision) in used {
+        for (key, decision) in used.iter().filter(|(_, decision)| !decision.borrowed) {
             self.insert(key, &decision.name, owner);
         }
 
@@ -383,7 +393,10 @@ impl Units<'_> {
             name
         });
 
-        self.registry.insert(key, &name, &self.owner);
+        if !is_borrowed {
+            self.registry.insert(key, &name, &self.owner);
+        }
+
         self.used.insert(
             key.into(),
             Decision {

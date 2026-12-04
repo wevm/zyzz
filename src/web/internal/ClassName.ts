@@ -52,7 +52,7 @@ export type State = {
 
 /** A scope's view of the shared name table. */
 export type Snapshot = {
-  /** Registered names as `[key, name, owner]`, in registration order. */
+  /** Registered names as `[key, name, owner]`, one per owner that introduced a body, in registration order. */
   readonly names: readonly (readonly [string, string, string])[]
   /** Compilation identity recorded on the names it introduces. */
   readonly owner: string
@@ -72,13 +72,26 @@ export type Decision = {
 
 /** Shares unit names across the compilations of one graph. */
 export function registry(): registry.ReturnType {
-  const names = new Map<string, { name: string; owner: string }>()
+  // Each body's names, one for every owner that introduced its own.
+  const names = new Map<string, { name: string; owner: string }[]>()
 
-  // A borrowed name stays tied to its first owner, so later modules can resolve it.
+  function insert(key: string, name: string, owner: string) {
+    const entries = names.get(key) ?? []
+    if (!entries.some((entry) => entry.owner === owner))
+      names.set(key, [...entries, { name, owner }])
+  }
+
+  // A borrowed name stays tied to the owner that introduced it. Of the visible owners, the first
+  // by identity names the body, so the choice never depends on the order modules compiled in.
   function borrow(key: string, visible?: (owner: string) => boolean) {
-    const previous = names.get(key)
-    if (previous && (visible?.(previous.owner) ?? true)) return previous.name
-    return undefined
+    let chosen: { name: string; owner: string } | undefined
+    for (const entry of names.get(key) ?? [])
+      if (
+        (visible?.(entry.owner) ?? true) &&
+        (!chosen || entry.owner < chosen.owner)
+      )
+        chosen = entry
+    return chosen?.name
   }
 
   return {
@@ -90,8 +103,7 @@ export function registry(): registry.ReturnType {
       }
 
       for (const [key, decision] of options.used)
-        if (!names.has(key))
-          names.set(key, { name: decision.name, owner: options.owner })
+        if (!decision.borrowed) insert(key, decision.name, options.owner)
 
       return true
     },
@@ -116,7 +128,7 @@ export function registry(): registry.ReturnType {
             borrowed ??
             `z_${namespace ? Identity.compact(`${namespace}\n${options.qualifier}`).slice(-6) : options.qualifier}${index.toString(36)}`
 
-          if (!names.has(key)) names.set(key, { name, owner: options.owner })
+          if (borrowed === undefined) insert(key, name, options.owner)
           used.set(key, { borrowed: borrowed !== undefined, name })
 
           return name
@@ -125,12 +137,12 @@ export function registry(): registry.ReturnType {
           read() {
             const owners = new Set([
               options.owner,
-              ...[...names.values()].map((entry) => entry.owner),
+              ...[...names.values()].flat().map((entry) => entry.owner),
             ])
 
             return {
-              names: [...names].map(
-                ([key, entry]) => [key, entry.name, entry.owner] as const,
+              names: [...names].flatMap(([key, entries]) =>
+                entries.map((entry) => [key, entry.name, entry.owner] as const),
               ),
               owner: options.owner,
               qualifier: options.qualifier,
@@ -141,8 +153,8 @@ export function registry(): registry.ReturnType {
           },
           record(decisions) {
             for (const [key, decision] of decisions) {
-              if (!names.has(key))
-                names.set(key, { name: decision.name, owner: options.owner })
+              if (!decision.borrowed)
+                insert(key, decision.name, options.owner)
               used.set(key, decision)
             }
           },

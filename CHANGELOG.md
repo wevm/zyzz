@@ -1,5 +1,11 @@
 # zyzz
 
+## 0.0.48
+
+### Patch Changes
+
+- 43ef927: Vite builds merge transformed modules into one graph, as development does, so each module compiles once instead of once per importer.
+
 ## 0.0.47
 
 ### Patch Changes

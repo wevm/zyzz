@@ -1221,12 +1221,18 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
     const connected = new Set(files)
     const entryContracts = new Set(Object.keys(contracts))
-    // The merged development graph keeps every module an earlier compile reached, and a module's
-    // output depends only on its own closure. Contribution sources join through the shared
-    // stylesheet's compile, so a module compile neither waits for discovery nor walks them.
-    const merged = entry.environment.mode === 'dev' && !native && !everything
+    // The merged graph keeps every module an earlier compile reached, and a module's output
+    // depends only on its own closure, so a build compiles each module once instead of once per
+    // importer. In development, contribution sources join through the shared stylesheet's
+    // compile, so a module compile neither waits for discovery nor walks them. Builds still add
+    // every selector-interpolating source to each graph during discovery, and compile the shared
+    // stylesheet from its own closure so it does not depend on which modules merged first.
+    const merged =
+      !native &&
+      !everything &&
+      (entry.environment.mode === 'dev' || !allSources)
     const sources =
-      merged && !allSources
+      merged && !allSources && entry.environment.mode === 'dev'
         ? new Map<string, string>()
         : await discover(entry.environment, host)
 

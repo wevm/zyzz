@@ -5,10 +5,10 @@ runs:
   using: 'composite'
   steps:
     - name: Set up pnpm
-      uses: wevm/actions/vendor/pnpm/action-setup/viem-wagmi@8963daf30237417f873c8e2f17e3bf9415e3a7b9
+      uses: wevm/actions/vendor/pnpm/action-setup/viem-wagmi@a48ae01b0813ecd847b1edfaaff27c7271c9a6fb
 
     - name: Set up Node
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: '24'
         cache: 'pnpm'

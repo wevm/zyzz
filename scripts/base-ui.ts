@@ -15,7 +15,7 @@ const upstream = Path.dirname(require.resolve('@base-ui/react/package.json'))
 const version: string = JSON.parse(
   Fs.readFileSync(Path.join(upstream, 'package.json'), 'utf8'),
 ).version
-if (version !== '1.8.0')
+if (version !== '1.10.0')
   throw new Error(
     `Review Base UI version ${version} before updating the generator`,
   )
@@ -303,7 +303,8 @@ for (const file of files.filter(
         nonDom.push(identity)
         continue
       }
-      if (!marker)
+      // A part without state attributes has no contract to augment, such as a type-alias Props.
+      if (!marker && attributesFile)
         part.reason = 'No public mergeable Props or component interface'
 
       if (attributesFile) {

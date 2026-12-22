@@ -311,6 +311,11 @@ export const attributes = {
     presence: true,
     values: [],
   },
+  revealed: {
+    attribute: 'data-revealed',
+    presence: true,
+    values: [],
+  },
   scrolling: {
     attribute: 'data-scrolling',
     presence: true,

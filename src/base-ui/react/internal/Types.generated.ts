@@ -18,14 +18,12 @@ import type * as FieldComponents from '@base-ui/react/field'
 import type * as FieldsetComponents from '@base-ui/react/fieldset'
 import type * as FormComponents from '@base-ui/react/form'
 import type * as InputComponents from '@base-ui/react/input'
-import type * as ListboxPreviewComponents from '@base-ui/react/listbox'
 import type * as MenuComponents from '@base-ui/react/menu'
 import type * as MenubarComponents from '@base-ui/react/menubar'
 import type * as MeterComponents from '@base-ui/react/meter'
 import type * as NavigationMenuComponents from '@base-ui/react/navigation-menu'
 import type * as NumberFieldComponents from '@base-ui/react/number-field'
 import type * as OTPFieldComponents from '@base-ui/react/otp-field'
-import type * as PasswordFieldPreviewComponents from '@base-ui/react/password-field'
 import type * as PopoverComponents from '@base-ui/react/popover'
 import type * as PreviewCardComponents from '@base-ui/react/preview-card'
 import type * as ProgressComponents from '@base-ui/react/progress'
@@ -492,30 +490,6 @@ export type Parts = {
    * @see https://base-ui.com/react/components/input
    */
   readonly Input: typeof InputComponents.Input
-  /** ListboxPreview.Group component from `@base-ui/react/listbox`.
-   * @see https://base-ui.com/react/components/listbox
-   */
-  readonly 'ListboxPreview.Group': typeof ListboxPreviewComponents.ListboxPreview.Group
-  /** ListboxPreview.GroupLabel component from `@base-ui/react/listbox`.
-   * @see https://base-ui.com/react/components/listbox
-   */
-  readonly 'ListboxPreview.GroupLabel': typeof ListboxPreviewComponents.ListboxPreview.GroupLabel
-  /** ListboxPreview.Item component from `@base-ui/react/listbox`.
-   * @see https://base-ui.com/react/components/listbox
-   */
-  readonly 'ListboxPreview.Item': typeof ListboxPreviewComponents.ListboxPreview.Item
-  /** ListboxPreview.ItemIndicator component from `@base-ui/react/listbox`.
-   * @see https://base-ui.com/react/components/listbox
-   */
-  readonly 'ListboxPreview.ItemIndicator': typeof ListboxPreviewComponents.ListboxPreview.ItemIndicator
-  /** ListboxPreview.Label component from `@base-ui/react/listbox`.
-   * @see https://base-ui.com/react/components/listbox
-   */
-  readonly 'ListboxPreview.Label': typeof ListboxPreviewComponents.ListboxPreview.Label
-  /** ListboxPreview.List component from `@base-ui/react/listbox`.
-   * @see https://base-ui.com/react/components/listbox
-   */
-  readonly 'ListboxPreview.List': typeof ListboxPreviewComponents.ListboxPreview.List
   /** Menu.Arrow component from `@base-ui/react/menu`.
    * @see https://base-ui.com/react/components/menu
    */
@@ -720,22 +694,6 @@ export type Parts = {
    * @see https://base-ui.com/react/components/otp-field
    */
   readonly 'OTPField.Separator': typeof OTPFieldComponents.OTPField.Separator
-  /** PasswordFieldPreview.Group component from `@base-ui/react/password-field`.
-   * @see https://base-ui.com/react/components/password-field
-   */
-  readonly 'PasswordFieldPreview.Group': typeof PasswordFieldPreviewComponents.PasswordFieldPreview.Group
-  /** PasswordFieldPreview.Input component from `@base-ui/react/password-field`.
-   * @see https://base-ui.com/react/components/password-field
-   */
-  readonly 'PasswordFieldPreview.Input': typeof PasswordFieldPreviewComponents.PasswordFieldPreview.Input
-  /** PasswordFieldPreview.Toggle component from `@base-ui/react/password-field`.
-   * @see https://base-ui.com/react/components/password-field
-   */
-  readonly 'PasswordFieldPreview.Toggle': typeof PasswordFieldPreviewComponents.PasswordFieldPreview.Toggle
-  /** PasswordFieldPreview.ToggleIndicator component from `@base-ui/react/password-field`.
-   * @see https://base-ui.com/react/components/password-field
-   */
-  readonly 'PasswordFieldPreview.ToggleIndicator': typeof PasswordFieldPreviewComponents.PasswordFieldPreview.ToggleIndicator
   /** Popover.Arrow component from `@base-ui/react/popover`.
    * @see https://base-ui.com/react/components/popover
    */
@@ -4245,72 +4203,6 @@ export type States<body> = {
      */
     readonly valid?: body
   }
-  /** ListboxPreview.Group attribute styles. */
-  readonly 'ListboxPreview.Group': {}
-  /** ListboxPreview.GroupLabel attribute styles. */
-  readonly 'ListboxPreview.GroupLabel': {}
-  /** ListboxPreview.Item attribute styles. */
-  readonly 'ListboxPreview.Item': {
-    /** Present when the listbox item is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item
-     */
-    readonly disabled?: body
-    /** Present when the listbox item is highlighted.
-     * Attribute: `data-highlighted`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item
-     */
-    readonly highlighted?: body
-    /** Present when the listbox item is selected.
-     * Attribute: `data-selected`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item
-     */
-    readonly selected?: body
-  }
-  /** ListboxPreview.ItemIndicator attribute styles. */
-  readonly 'ListboxPreview.ItemIndicator': {
-    /** Present when the indicator is animating out.
-     * Attribute: `data-ending-style`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item-indicator
-     */
-    readonly endingStyle?: body
-    /** Present when the listbox item is selected.
-     * Attribute: `data-selected`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item-indicator
-     */
-    readonly selected?: body
-    /** Present when the indicator begins animating in.
-     * Attribute: `data-starting-style`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item-indicator
-     */
-    readonly startingStyle?: body
-  }
-  /** ListboxPreview.Label attribute styles. */
-  readonly 'ListboxPreview.Label': {}
-  /** ListboxPreview.List attribute styles. */
-  readonly 'ListboxPreview.List': {
-    /** Present when the listbox is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#list
-     */
-    readonly disabled?: body
-    /** Indicates the orientation of the listbox.
-     * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://base-ui.com/react/components/listbox#list
-     */
-    readonly orientation?: {
-      /** Indicates the orientation of the listbox.
-       * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-       * @see https://base-ui.com/react/components/listbox#list
-       */
-      readonly horizontal?: body
-      /** Indicates the orientation of the listbox.
-       * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-       * @see https://base-ui.com/react/components/listbox#list
-       */
-      readonly vertical?: body
-    }
-  }
   /** Menu.Arrow attribute styles. */
   readonly 'Menu.Arrow': {
     /** Indicates how the popup is aligned relative to specified side.
@@ -5871,128 +5763,6 @@ Contains space-separated values for both horizontal and vertical axes.
        */
       readonly vertical?: body
     }
-  }
-  /** PasswordFieldPreview.Group attribute styles. */
-  readonly 'PasswordFieldPreview.Group': {
-    /** Present when the field's value has changed (when wrapped in Field.Root).
-     * Attribute: `data-dirty`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly dirty?: body
-    /** Present when the field is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly disabled?: body
-    /** Present when the field is filled (when wrapped in Field.Root).
-     * Attribute: `data-filled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly filled?: body
-    /** Present when the field is focused (when wrapped in Field.Root).
-     * Attribute: `data-focused`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly focused?: body
-    /** Present when the field is in an invalid state (when wrapped in Field.Root).
-     * Attribute: `data-invalid`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly invalid?: body
-    /** Present when the password is revealed as plain text.
-     * Attribute: `data-revealed`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly revealed?: body
-    /** Present when the field has been touched (when wrapped in Field.Root).
-     * Attribute: `data-touched`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly touched?: body
-    /** Present when the field is in a valid state (when wrapped in Field.Root).
-     * Attribute: `data-valid`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly valid?: body
-  }
-  /** PasswordFieldPreview.Input attribute styles. */
-  readonly 'PasswordFieldPreview.Input': {
-    /** Present when the input's value has changed (when wrapped in Field.Root).
-     * Attribute: `data-dirty`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly dirty?: body
-    /** Present when the input is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly disabled?: body
-    /** Present when the input is filled (when wrapped in Field.Root).
-     * Attribute: `data-filled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly filled?: body
-    /** Present when the input is focused (when wrapped in Field.Root).
-     * Attribute: `data-focused`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly focused?: body
-    /** Present when the input is in an invalid state (when wrapped in Field.Root).
-     * Attribute: `data-invalid`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly invalid?: body
-    /** Present when the password is revealed as plain text.
-     * Attribute: `data-revealed`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly revealed?: body
-    /** Present when the input has been touched (when wrapped in Field.Root).
-     * Attribute: `data-touched`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly touched?: body
-    /** Present when the input is in a valid state (when wrapped in Field.Root).
-     * Attribute: `data-valid`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly valid?: body
-  }
-  /** PasswordFieldPreview.Toggle attribute styles. */
-  readonly 'PasswordFieldPreview.Toggle': {
-    /** Present when the toggle is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle
-     */
-    readonly disabled?: body
-    /** Present when the password is revealed as plain text.
-     * Attribute: `data-revealed`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle
-     */
-    readonly revealed?: body
-  }
-  /** PasswordFieldPreview.ToggleIndicator attribute styles. */
-  readonly 'PasswordFieldPreview.ToggleIndicator': {
-    /** Present when the toggle is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle-indicator
-     */
-    readonly disabled?: body
-    /** Present when the indicator is animating out.
-     * Attribute: `data-ending-style`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle-indicator
-     */
-    readonly endingStyle?: body
-    /** Present when the password is revealed as plain text.
-     * Attribute: `data-revealed`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle-indicator
-     */
-    readonly revealed?: body
-    /** Present when the indicator is animating in.
-     * Attribute: `data-starting-style`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle-indicator
-     */
-    readonly startingStyle?: body
   }
   /** Popover.Arrow attribute styles. */
   readonly 'Popover.Arrow': {
@@ -12740,71 +12510,6 @@ export type Selectors = {
      */
     readonly '&[data-valid]'?: true
   }
-  /** ListboxPreview.Group attribute styles. */
-  readonly 'ListboxPreview.Group': {}
-  /** ListboxPreview.GroupLabel attribute styles. */
-  readonly 'ListboxPreview.GroupLabel': {}
-  /** ListboxPreview.Item attribute styles. */
-  readonly 'ListboxPreview.Item': {
-    /** Present when the listbox item is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item
-     */
-    readonly '&[data-disabled]'?: true
-    /** Present when the listbox item is highlighted.
-     * Attribute: `data-highlighted`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item
-     */
-    readonly '&[data-highlighted]'?: true
-    /** Present when the listbox item is selected.
-     * Attribute: `data-selected`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item
-     */
-    readonly '&[data-selected]'?: true
-  }
-  /** ListboxPreview.ItemIndicator attribute styles. */
-  readonly 'ListboxPreview.ItemIndicator': {
-    /** Present when the indicator is animating out.
-     * Attribute: `data-ending-style`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item-indicator
-     */
-    readonly '&[data-ending-style]'?: true
-    /** Present when the listbox item is selected.
-     * Attribute: `data-selected`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item-indicator
-     */
-    readonly '&[data-selected]'?: true
-    /** Present when the indicator begins animating in.
-     * Attribute: `data-starting-style`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#item-indicator
-     */
-    readonly '&[data-starting-style]'?: true
-  }
-  /** ListboxPreview.Label attribute styles. */
-  readonly 'ListboxPreview.Label': {}
-  /** ListboxPreview.List attribute styles. */
-  readonly 'ListboxPreview.List': {
-    /** Present when the listbox is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/listbox#list
-     */
-    readonly '&[data-disabled]'?: true
-    /** Indicates the orientation of the listbox.
-     * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://base-ui.com/react/components/listbox#list
-     */
-    readonly '&[data-orientation]'?: true
-    /** Indicates the orientation of the listbox.
-     * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://base-ui.com/react/components/listbox#list
-     */
-    readonly '&[data-orientation="horizontal"]'?: true
-    /** Indicates the orientation of the listbox.
-     * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://base-ui.com/react/components/listbox#list
-     */
-    readonly '&[data-orientation="vertical"]'?: true
-  }
   /** Menu.Arrow attribute styles. */
   readonly 'Menu.Arrow': {
     /** Indicates how the popup is aligned relative to specified side.
@@ -14345,128 +14050,6 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/otp-field#separator
      */
     readonly '&[data-orientation="vertical"]'?: true
-  }
-  /** PasswordFieldPreview.Group attribute styles. */
-  readonly 'PasswordFieldPreview.Group': {
-    /** Present when the field's value has changed (when wrapped in Field.Root).
-     * Attribute: `data-dirty`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly '&[data-dirty]'?: true
-    /** Present when the field is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly '&[data-disabled]'?: true
-    /** Present when the field is filled (when wrapped in Field.Root).
-     * Attribute: `data-filled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly '&[data-filled]'?: true
-    /** Present when the field is focused (when wrapped in Field.Root).
-     * Attribute: `data-focused`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly '&[data-focused]'?: true
-    /** Present when the field is in an invalid state (when wrapped in Field.Root).
-     * Attribute: `data-invalid`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly '&[data-invalid]'?: true
-    /** Present when the password is revealed as plain text.
-     * Attribute: `data-revealed`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly '&[data-revealed]'?: true
-    /** Present when the field has been touched (when wrapped in Field.Root).
-     * Attribute: `data-touched`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly '&[data-touched]'?: true
-    /** Present when the field is in a valid state (when wrapped in Field.Root).
-     * Attribute: `data-valid`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#group
-     */
-    readonly '&[data-valid]'?: true
-  }
-  /** PasswordFieldPreview.Input attribute styles. */
-  readonly 'PasswordFieldPreview.Input': {
-    /** Present when the input's value has changed (when wrapped in Field.Root).
-     * Attribute: `data-dirty`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly '&[data-dirty]'?: true
-    /** Present when the input is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly '&[data-disabled]'?: true
-    /** Present when the input is filled (when wrapped in Field.Root).
-     * Attribute: `data-filled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly '&[data-filled]'?: true
-    /** Present when the input is focused (when wrapped in Field.Root).
-     * Attribute: `data-focused`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly '&[data-focused]'?: true
-    /** Present when the input is in an invalid state (when wrapped in Field.Root).
-     * Attribute: `data-invalid`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly '&[data-invalid]'?: true
-    /** Present when the password is revealed as plain text.
-     * Attribute: `data-revealed`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly '&[data-revealed]'?: true
-    /** Present when the input has been touched (when wrapped in Field.Root).
-     * Attribute: `data-touched`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly '&[data-touched]'?: true
-    /** Present when the input is in a valid state (when wrapped in Field.Root).
-     * Attribute: `data-valid`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#input
-     */
-    readonly '&[data-valid]'?: true
-  }
-  /** PasswordFieldPreview.Toggle attribute styles. */
-  readonly 'PasswordFieldPreview.Toggle': {
-    /** Present when the toggle is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle
-     */
-    readonly '&[data-disabled]'?: true
-    /** Present when the password is revealed as plain text.
-     * Attribute: `data-revealed`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle
-     */
-    readonly '&[data-revealed]'?: true
-  }
-  /** PasswordFieldPreview.ToggleIndicator attribute styles. */
-  readonly 'PasswordFieldPreview.ToggleIndicator': {
-    /** Present when the toggle is disabled.
-     * Attribute: `data-disabled`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle-indicator
-     */
-    readonly '&[data-disabled]'?: true
-    /** Present when the indicator is animating out.
-     * Attribute: `data-ending-style`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle-indicator
-     */
-    readonly '&[data-ending-style]'?: true
-    /** Present when the password is revealed as plain text.
-     * Attribute: `data-revealed`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle-indicator
-     */
-    readonly '&[data-revealed]'?: true
-    /** Present when the indicator is animating in.
-     * Attribute: `data-starting-style`. Presence selector.
-     * @see https://base-ui.com/react/components/password-field#toggle-indicator
-     */
-    readonly '&[data-starting-style]'?: true
   }
   /** Popover.Arrow attribute styles. */
   readonly 'Popover.Arrow': {
@@ -18674,45 +18257,6 @@ declare module '@base-ui/react/input' {
 }
 
 // Importing this type module opts into identity augmentation.
-declare module '@base-ui/react/listbox' {
-  interface ListboxGroupProps {
-    /** Documented part and inherited contracts, absent at runtime. */
-    readonly [part]?: {
-      /** ListboxPreview.Group identity hint. */
-      readonly 'ListboxPreview.Group'?: true
-    }
-  }
-  interface ListboxGroupLabelProps {
-    /** Documented part and inherited contracts, absent at runtime. */
-    readonly [part]?: {
-      /** ListboxPreview.GroupLabel identity hint. */
-      readonly 'ListboxPreview.GroupLabel'?: true
-    }
-  }
-  interface ListboxItemProps {
-    /** Documented part and inherited contracts, absent at runtime. */
-    readonly [part]?: {
-      /** ListboxPreview.Item identity hint. */
-      readonly 'ListboxPreview.Item'?: true
-    }
-  }
-  interface ListboxItemIndicatorProps {
-    /** Documented part and inherited contracts, absent at runtime. */
-    readonly [part]?: {
-      /** ListboxPreview.ItemIndicator identity hint. */
-      readonly 'ListboxPreview.ItemIndicator'?: true
-    }
-  }
-  interface ListboxListProps {
-    /** Documented part and inherited contracts, absent at runtime. */
-    readonly [part]?: {
-      /** ListboxPreview.List identity hint. */
-      readonly 'ListboxPreview.List'?: true
-    }
-  }
-}
-
-// Importing this type module opts into identity augmentation.
 declare module '@base-ui/react/menu' {
   interface MenuArrowProps {
     /** Documented part and inherited contracts, absent at runtime. */
@@ -19103,40 +18647,6 @@ declare module '@base-ui/react/otp-field' {
     readonly [part]?: {
       /** OTPField.Root identity hint. */
       readonly 'OTPField.Root'?: true
-    }
-  }
-}
-
-// Importing this type module opts into identity augmentation.
-declare module '@base-ui/react/password-field' {
-  interface PasswordFieldGroupProps {
-    /** Documented part and inherited contracts, absent at runtime. */
-    readonly [part]?: {
-      /** PasswordFieldPreview.Group identity hint. */
-      readonly 'PasswordFieldPreview.Group'?: true
-    }
-  }
-  interface PasswordFieldInputProps {
-    /** Documented part and inherited contracts, absent at runtime. */
-    readonly [part]?: {
-      /** Input identity hint. */
-      readonly Input?: never
-      /** PasswordFieldPreview.Input identity hint. */
-      readonly 'PasswordFieldPreview.Input'?: true
-    }
-  }
-  interface PasswordFieldToggleProps {
-    /** Documented part and inherited contracts, absent at runtime. */
-    readonly [part]?: {
-      /** PasswordFieldPreview.Toggle identity hint. */
-      readonly 'PasswordFieldPreview.Toggle'?: true
-    }
-  }
-  interface PasswordFieldToggleIndicatorProps {
-    /** Documented part and inherited contracts, absent at runtime. */
-    readonly [part]?: {
-      /** PasswordFieldPreview.ToggleIndicator identity hint. */
-      readonly 'PasswordFieldPreview.ToggleIndicator'?: true
     }
   }
 }

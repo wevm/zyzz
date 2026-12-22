@@ -35,7 +35,7 @@ describe('generate', () => {
     )
 
     expect(output).toMatchInlineSnapshot(`
-      "Base UI 1.8.0: 246 supported DOM parts, 24 non-DOM parts, 0 deferred entries
+      "Base UI 1.10.0: 253 supported DOM parts, 26 non-DOM parts, 0 deferred entries
       "
     `)
   }, 30_000)

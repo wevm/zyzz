@@ -54,7 +54,7 @@ export const { style, vars } = defineConfig({
 
 ## Synchronization
 
-The pinned Base UI 1.8.0 declarations are the input for `scripts/base-ui.ts`. It follows public component and DataAttributes aliases, reads documented attribute values, and generates component hints, TSDoc links, runtime spellings, and the Rust catalog. CI checks deterministic output and declaration fingerprints without fetching upstream data.
+The pinned Base UI 1.10.0 declarations are the input for `scripts/base-ui.ts`. It follows public component and DataAttributes aliases, reads documented attribute values, and generates component hints, TSDoc links, runtime spellings, and the Rust catalog. CI checks deterministic output and declaration fingerprints without fetching upstream data.
 
 ```sh
 # Review upstream changes and coverage before committing regenerated files.

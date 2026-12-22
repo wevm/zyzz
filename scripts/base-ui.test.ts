@@ -35,7 +35,7 @@ describe('generate', () => {
     )
 
     expect(output).toMatchInlineSnapshot(`
-      "Base UI 1.8.0: 246 supported DOM parts, 24 non-DOM parts, 0 deferred entries
+      "Base UI 1.10.0: 253 supported DOM parts, 26 non-DOM parts, 0 deferred entries
       "
     `)
   }, 30_000)
@@ -120,10 +120,11 @@ describe('generate', () => {
     )
 
     // Independently enumerate the package's runtime exports. Handle classes are
-    // imperative controllers, not components. Everything else must be classified.
+    // imperative controllers, not components, and Preview namespaces are unstable
+    // components the generator skips. Everything else must be classified.
     const components = Object.entries(BaseUi).flatMap((entry) => {
       const [name, value] = entry
-      if (!/^[A-Z]/u.test(name)) return []
+      if (!/^[A-Z]/u.test(name) || name.endsWith('Preview')) return []
       if (typeof value === 'function') return [name]
       if (!value || typeof value !== 'object') return []
       if ('$$typeof' in value) return [name]

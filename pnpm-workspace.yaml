@@ -17,7 +17,7 @@ catalog:
   'unplugin-icons': '^24.0.0'
   '@ark/attest': '0.56.3'
   '@babel/core': '^7.29.7'
-  '@base-ui/react': '^1.8.0'
+  '@base-ui/react': '^1.10.0'
   '@changesets/cli': '^3.0.3'
   '@cloudflare/vite-plugin': '^1.26.0'
   '@codesandbox/sandpack-client': '^2.19.8'
@@ -114,7 +114,7 @@ catalogs:
     'react': '19.2.3'
   peers:
     '@babel/core': '^7.29.7'
-    '@base-ui/react': '1.8.0'
+    '@base-ui/react': '1.10.0'
     'next': '^16.3.5'
     'react': '^19.0.0'
     'react-native': '>=0.86.0 <1.0.0'

@@ -15,7 +15,7 @@ const upstream = Path.dirname(require.resolve('@base-ui/react/package.json'))
 const version: string = JSON.parse(
   Fs.readFileSync(Path.join(upstream, 'package.json'), 'utf8'),
 ).version
-if (version !== '1.8.0')
+if (version !== '1.10.0')
   throw new Error(
     `Review Base UI version ${version} before updating the generator`,
   )
@@ -202,6 +202,7 @@ const exportsOf = (file: Ts.SourceFile): readonly Ts.Symbol[] => {
   return symbol ? checker.getExportsOfModule(symbol) : []
 }
 
+const previews = new Set<string>()
 for (const file of files.filter(
   (file) => file.split(Path.sep).length === 2 && file.endsWith('/index.d.ts'),
 )) {
@@ -230,6 +231,12 @@ for (const file of files.filter(
   )
   for (const exported of publicExports) {
     const namespace = exported.name
+    // Base UI names unstable components with a Preview suffix, such as ListboxPreview, and their
+    // parts lack mergeable Props interfaces until they stabilize.
+    if (namespace.endsWith('Preview')) {
+      previews.add(directory)
+      continue
+    }
     const symbol = resolve(exported)
     const isComponent =
       symbol.valueDeclaration &&
@@ -470,7 +477,11 @@ for (const part of parts) {
 for (const file of files.filter(
   (file) => file.endsWith('DataAttributes.d.ts') && !used.has(file),
 ))
-  if (!file.startsWith('utils/') && !file.startsWith('internals/'))
+  if (
+    !file.startsWith('utils/') &&
+    !file.startsWith('internals/') &&
+    !previews.has(file.split(Path.sep)[0]!)
+  )
     deferred[file] =
       'Attribute module not associated with a public DOM component'
 

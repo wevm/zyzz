@@ -6,7 +6,7 @@
 /** Pinned upstream package metadata. */
 export const metadata = {
   package: '@base-ui/react',
-  version: '1.8.0',
+  version: '1.10.0',
 } as const
 
 /** Public component attributes, independent of runtime and type adapters. */
@@ -19,8 +19,8 @@ export const catalog = {
       closed: {
         attribute: 'data-closed',
         description:
-          'Supplemental closed hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx',
+          'Supplemental closed hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx',
         values: null,
       },
       disabled: {
@@ -32,8 +32,8 @@ export const catalog = {
       hidden: {
         attribute: 'data-hidden',
         description:
-          'Supplemental hidden hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx',
+          'Supplemental hidden hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx',
         values: null,
       },
       index: {
@@ -51,8 +51,8 @@ export const catalog = {
       orientation: {
         attribute: 'data-orientation',
         description:
-          'Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx',
+          'Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx',
         values: ['horizontal', 'vertical'],
       },
     },
@@ -65,8 +65,8 @@ export const catalog = {
       closed: {
         attribute: 'data-closed',
         description:
-          'Supplemental closed hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx',
+          'Supplemental closed hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx',
         values: null,
       },
       disabled: {
@@ -78,8 +78,8 @@ export const catalog = {
       hidden: {
         attribute: 'data-hidden',
         description:
-          'Supplemental hidden hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx',
+          'Supplemental hidden hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx',
         values: null,
       },
       index: {
@@ -97,8 +97,8 @@ export const catalog = {
       orientation: {
         attribute: 'data-orientation',
         description:
-          'Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx',
+          'Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx',
         values: ['horizontal', 'vertical'],
       },
     },
@@ -172,29 +172,30 @@ export const catalog = {
     states: {
       disabled: {
         attribute: 'data-disabled',
-        description: 'Present when the accordion item is disabled.',
+        description:
+          'Present when the trigger or its accordion item is disabled.',
         url: 'https://base-ui.com/react/components/accordion#trigger',
         values: null,
       },
       hidden: {
         attribute: 'data-hidden',
         description:
-          'Supplemental hidden hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx',
+          'Supplemental hidden hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx',
         values: null,
       },
       index: {
         attribute: 'data-index',
         description:
           'The item index. Base UI 1.8.0 omits this attribute for index zero.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx',
+        url: 'https://base-ui.com/react/components/accordion#trigger',
         values: 'number',
       },
       orientation: {
         attribute: 'data-orientation',
         description:
-          'Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx',
+          'Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx',
         values: ['horizontal', 'vertical'],
       },
       panelOpen: {
@@ -731,9 +732,8 @@ export const catalog = {
     states: {
       empty: {
         attribute: 'data-empty',
-        description:
-          'Supplemental empty hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/list/ComboboxList.tsx',
+        description: 'Present when the list is empty.',
+        url: 'https://base-ui.com/react/components/autocomplete#list',
         values: null,
       },
     },
@@ -773,6 +773,12 @@ export const catalog = {
         description: 'Present when the popup is animating out.',
         url: 'https://base-ui.com/react/components/autocomplete#popup',
         values: null,
+      },
+      instant: {
+        attribute: 'data-instant',
+        description: 'Present if animations should be instant.',
+        url: 'https://base-ui.com/react/components/autocomplete#popup',
+        values: ['click', 'dismiss'],
       },
       open: {
         attribute: 'data-open',
@@ -837,6 +843,12 @@ export const catalog = {
         description: 'Present when the items list is empty.',
         url: 'https://base-ui.com/react/components/autocomplete#positioner',
         values: null,
+      },
+      instant: {
+        attribute: 'data-instant',
+        description: 'Present if animations should be instant.',
+        url: 'https://base-ui.com/react/components/autocomplete#positioner',
+        values: ['click', 'dismiss'],
       },
       open: {
         attribute: 'data-open',
@@ -1224,8 +1236,8 @@ export const catalog = {
       dirty: {
         attribute: 'data-dirty',
         description:
-          'Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
+          'Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
         values: null,
       },
       disabled: {
@@ -1237,36 +1249,36 @@ export const catalog = {
       filled: {
         attribute: 'data-filled',
         description:
-          'Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
+          'Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
         values: null,
       },
       focused: {
         attribute: 'data-focused',
         description:
-          'Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
+          'Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
         values: null,
       },
       invalid: {
         attribute: 'data-invalid',
         description:
-          'Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
+          'Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
         values: null,
       },
       touched: {
         attribute: 'data-touched',
         description:
-          'Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
+          'Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
         values: null,
       },
       valid: {
         attribute: 'data-valid',
         description:
-          'Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
+          'Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx',
         values: null,
       },
     },
@@ -1285,8 +1297,8 @@ export const catalog = {
       disabled: {
         attribute: 'data-disabled',
         description:
-          'Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/collapsible/panel/CollapsiblePanel.tsx',
+          'Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/collapsible/panel/CollapsiblePanel.tsx',
         values: null,
       },
       endingStyle: {
@@ -1323,8 +1335,8 @@ export const catalog = {
       disabled: {
         attribute: 'data-disabled',
         description:
-          'Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/collapsible/root/CollapsibleRoot.tsx',
+          'Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/collapsible/root/CollapsibleRoot.tsx',
         values: null,
       },
       endingStyle: {
@@ -1356,7 +1368,7 @@ export const catalog = {
         attribute: 'data-disabled',
         description:
           'Present when the Collapsible.Root is disabled. Base UI 1.8.0 does not reflect the trigger-local disabled override in this attribute.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/collapsible/trigger/CollapsibleTrigger.tsx',
+        url: 'https://base-ui.com/react/components/collapsible#trigger',
         values: null,
       },
       panelOpen: {
@@ -1451,9 +1463,14 @@ export const catalog = {
     states: {
       disabled: {
         attribute: 'data-disabled',
-        description:
-          'Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/chip/ComboboxChip.tsx',
+        description: 'Present when the chip is disabled.',
+        url: 'https://base-ui.com/react/components/combobox#chip',
+        values: null,
+      },
+      readonly: {
+        attribute: 'data-readonly',
+        description: 'Present when the component is readonly.',
+        url: 'https://base-ui.com/react/components/combobox#chip',
         values: null,
       },
     },
@@ -1465,9 +1482,8 @@ export const catalog = {
     states: {
       disabled: {
         attribute: 'data-disabled',
-        description:
-          'Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/chip-remove/ComboboxChipRemove.tsx',
+        description: 'Present when the button is disabled.',
+        url: 'https://base-ui.com/react/components/combobox#chip-remove',
         values: null,
       },
     },
@@ -1776,9 +1792,8 @@ export const catalog = {
       },
       selected: {
         attribute: 'data-selected',
-        description:
-          'Supplemental selected hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/item-indicator/ComboboxItemIndicator.tsx',
+        description: 'Present when the item is selected.',
+        url: 'https://base-ui.com/react/components/combobox#item-indicator',
         values: null,
       },
       startingStyle: {
@@ -1797,50 +1812,50 @@ export const catalog = {
       dirty: {
         attribute: 'data-dirty',
         description:
-          'Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
+          'Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
         values: null,
       },
       disabled: {
         attribute: 'data-disabled',
         description:
-          'Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
+          'Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
         values: null,
       },
       filled: {
         attribute: 'data-filled',
         description:
-          'Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
+          'Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
         values: null,
       },
       focused: {
         attribute: 'data-focused',
         description:
-          'Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
+          'Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
         values: null,
       },
       invalid: {
         attribute: 'data-invalid',
         description:
-          'Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
+          'Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
         values: null,
       },
       touched: {
         attribute: 'data-touched',
         description:
-          'Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
+          'Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
         values: null,
       },
       valid: {
         attribute: 'data-valid',
         description:
-          'Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
+          'Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx',
         values: null,
       },
     },
@@ -1852,9 +1867,8 @@ export const catalog = {
     states: {
       empty: {
         attribute: 'data-empty',
-        description:
-          'Supplemental empty hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/list/ComboboxList.tsx',
+        description: 'Present when the list is empty.',
+        url: 'https://base-ui.com/react/components/combobox#list',
         values: null,
       },
     },
@@ -1894,6 +1908,12 @@ export const catalog = {
         description: 'Present when the popup is animating out.',
         url: 'https://base-ui.com/react/components/combobox#popup',
         values: null,
+      },
+      instant: {
+        attribute: 'data-instant',
+        description: 'Present if animations should be instant.',
+        url: 'https://base-ui.com/react/components/combobox#popup',
+        values: ['click', 'dismiss'],
       },
       open: {
         attribute: 'data-open',
@@ -1958,6 +1978,12 @@ export const catalog = {
         description: 'Present when the items list is empty.',
         url: 'https://base-ui.com/react/components/combobox#positioner',
         values: null,
+      },
+      instant: {
+        attribute: 'data-instant',
+        description: 'Present if animations should be instant.',
+        url: 'https://base-ui.com/react/components/combobox#positioner',
+        values: ['click', 'dismiss'],
       },
       open: {
         attribute: 'data-open',
@@ -2238,9 +2264,8 @@ export const catalog = {
       },
       highlighted: {
         attribute: 'data-highlighted',
-        description:
-          'Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicator.tsx',
+        description: 'Present when the menu checkbox item is highlighted.',
+        url: 'https://base-ui.com/react/components/context-menu#checkbox-item-indicator',
         values: null,
       },
       startingStyle: {
@@ -2333,9 +2358,8 @@ export const catalog = {
       },
       nested: {
         attribute: 'data-nested',
-        description:
-          'Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/popup/MenuPopup.tsx',
+        description: 'Present when the menu is a submenu.',
+        url: 'https://base-ui.com/react/components/context-menu#popup',
         values: null,
       },
       open: {
@@ -2399,15 +2423,14 @@ export const catalog = {
       instant: {
         attribute: 'data-instant',
         description:
-          'Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx',
+          'Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx',
         values: ['click', 'dismiss', 'group', 'trigger-change'],
       },
       nested: {
         attribute: 'data-nested',
-        description:
-          'Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx',
+        description: 'Present when the menu is a submenu.',
+        url: 'https://base-ui.com/react/components/context-menu#positioner',
         values: null,
       },
       open: {
@@ -2439,9 +2462,8 @@ export const catalog = {
     states: {
       disabled: {
         attribute: 'data-disabled',
-        description:
-          'Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-group/MenuRadioGroup.tsx',
+        description: 'Present when the menu radio group is disabled.',
+        url: 'https://base-ui.com/react/components/context-menu#radio-group',
         values: null,
       },
     },
@@ -2502,9 +2524,8 @@ export const catalog = {
       },
       highlighted: {
         attribute: 'data-highlighted',
-        description:
-          'Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicator.tsx',
+        description: 'Present when the menu radio item is highlighted.',
+        url: 'https://base-ui.com/react/components/context-menu#radio-item-indicator',
         values: null,
       },
       startingStyle: {
@@ -2779,15 +2800,15 @@ export const catalog = {
       swipeDismiss: {
         attribute: 'data-swipe-dismiss',
         description:
-          'Supplemental swipeDismiss hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx',
+          'Supplemental swipeDismiss hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx',
         values: null,
       },
       swiping: {
         attribute: 'data-swiping',
         description:
-          'Supplemental swiping hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx',
+          'Supplemental swiping hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx',
         values: null,
       },
     },
@@ -2818,15 +2839,15 @@ export const catalog = {
       active: {
         attribute: 'data-active',
         description:
-          'Supplemental active hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent/DrawerIndent.tsx',
+          'Supplemental active hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent/DrawerIndent.tsx',
         values: null,
       },
       inactive: {
         attribute: 'data-inactive',
         description:
-          'Supplemental inactive hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent/DrawerIndent.tsx',
+          'Supplemental inactive hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent/DrawerIndent.tsx',
         values: null,
       },
     },
@@ -2839,15 +2860,15 @@ export const catalog = {
       active: {
         attribute: 'data-active',
         description:
-          'Supplemental active hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx',
+          'Supplemental active hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx',
         values: null,
       },
       inactive: {
         attribute: 'data-inactive',
         description:
-          'Supplemental inactive hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx',
+          'Supplemental inactive hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx',
         values: null,
       },
     },
@@ -3325,9 +3346,8 @@ export const catalog = {
     states: {
       disabled: {
         attribute: 'data-disabled',
-        description:
-          'Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/fieldset/legend/FieldsetLegend.tsx',
+        description: 'Present when the fieldset is disabled.',
+        url: 'https://base-ui.com/react/components/fieldset#legend',
         values: null,
       },
     },
@@ -3340,8 +3360,8 @@ export const catalog = {
       disabled: {
         attribute: 'data-disabled',
         description:
-          'Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/fieldset/root/FieldsetRoot.tsx',
+          'Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/fieldset/root/FieldsetRoot.tsx',
         values: null,
       },
     },
@@ -3540,9 +3560,8 @@ export const catalog = {
       },
       highlighted: {
         attribute: 'data-highlighted',
-        description:
-          'Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicator.tsx',
+        description: 'Present when the menu checkbox item is highlighted.',
+        url: 'https://base-ui.com/react/components/menu#checkbox-item-indicator',
         values: null,
       },
       startingStyle: {
@@ -3559,6 +3578,25 @@ export const catalog = {
       },
     },
   },
+  'Menu.Clear': {
+    member: 'Clear',
+    namespace: 'Menu',
+    source: '@base-ui/react/menu',
+    states: {
+      disabled: {
+        attribute: 'data-disabled',
+        description: 'Present when the button is disabled.',
+        url: 'https://base-ui.com/react/components/menu#clear',
+        values: null,
+      },
+    },
+  },
+  'Menu.Empty': {
+    member: 'Empty',
+    namespace: 'Menu',
+    source: '@base-ui/react/menu',
+    states: {},
+  },
   'Menu.Group': {
     member: 'Group',
     namespace: 'Menu',
@@ -3570,6 +3608,20 @@ export const catalog = {
     namespace: 'Menu',
     source: '@base-ui/react/menu',
     states: {},
+  },
+  'Menu.Input': {
+    member: 'Input',
+    namespace: 'Menu',
+    source: '@base-ui/react/menu',
+    states: {
+      highlighted: {
+        attribute: 'data-highlighted',
+        description:
+          'Present while the input shows its focus ring.\nCleared when keyboard navigation highlights an item.',
+        url: 'https://base-ui.com/react/components/menu#input',
+        values: null,
+      },
+    },
   },
   'Menu.Item': {
     member: 'Item',
@@ -3603,6 +3655,12 @@ export const catalog = {
       },
     },
   },
+  'Menu.List': {
+    member: 'List',
+    namespace: 'Menu',
+    source: '@base-ui/react/menu',
+    states: {},
+  },
   'Menu.Popup': {
     member: 'Popup',
     namespace: 'Menu',
@@ -3635,9 +3693,8 @@ export const catalog = {
       },
       nested: {
         attribute: 'data-nested',
-        description:
-          'Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/popup/MenuPopup.tsx',
+        description: 'Present when the menu is a submenu.',
+        url: 'https://base-ui.com/react/components/menu#popup',
         values: null,
       },
       open: {
@@ -3701,15 +3758,14 @@ export const catalog = {
       instant: {
         attribute: 'data-instant',
         description:
-          'Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx',
+          'Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/menu/positioner/MenuPositioner.tsx',
         values: ['click', 'dismiss', 'group', 'trigger-change'],
       },
       nested: {
         attribute: 'data-nested',
-        description:
-          'Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx',
+        description: 'Present when the menu is a submenu.',
+        url: 'https://base-ui.com/react/components/menu#positioner',
         values: null,
       },
       open: {
@@ -3741,9 +3797,8 @@ export const catalog = {
     states: {
       disabled: {
         attribute: 'data-disabled',
-        description:
-          'Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-group/MenuRadioGroup.tsx',
+        description: 'Present when the menu radio group is disabled.',
+        url: 'https://base-ui.com/react/components/menu#radio-group',
         values: null,
       },
     },
@@ -3804,9 +3859,8 @@ export const catalog = {
       },
       highlighted: {
         attribute: 'data-highlighted',
-        description:
-          'Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicator.tsx',
+        description: 'Present when the menu radio item is highlighted.',
+        url: 'https://base-ui.com/react/components/menu#radio-item-indicator',
         values: null,
       },
       startingStyle: {
@@ -4149,8 +4203,8 @@ export const catalog = {
       open: {
         attribute: 'data-open',
         description:
-          'Supplemental open hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/navigation-menu/list/NavigationMenuList.tsx',
+          'Supplemental open hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/navigation-menu/list/NavigationMenuList.tsx',
         values: null,
       },
     },
@@ -4279,15 +4333,15 @@ export const catalog = {
       nested: {
         attribute: 'data-nested',
         description:
-          'Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx',
+          'Supplemental nested hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx',
         values: null,
       },
       open: {
         attribute: 'data-open',
         description:
-          'Supplemental open hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx',
+          'Supplemental open hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx',
         values: null,
       },
     },
@@ -5170,8 +5224,8 @@ export const catalog = {
       instant: {
         attribute: 'data-instant',
         description:
-          'Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/popover/positioner/PopoverPositioner.tsx',
+          'Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/popover/positioner/PopoverPositioner.tsx',
         values: ['click', 'dismiss', 'focus', 'trigger-change'],
       },
       open: {
@@ -5442,8 +5496,8 @@ export const catalog = {
       instant: {
         attribute: 'data-instant',
         description:
-          'Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx',
+          'Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx',
         values: ['dismiss', 'focus'],
       },
       open: {
@@ -5837,8 +5891,8 @@ export const catalog = {
       dirty: {
         attribute: 'data-dirty',
         description:
-          'Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx',
+          'Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx',
         values: null,
       },
       disabled: {
@@ -5850,50 +5904,50 @@ export const catalog = {
       filled: {
         attribute: 'data-filled',
         description:
-          'Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx',
+          'Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx',
         values: null,
       },
       focused: {
         attribute: 'data-focused',
         description:
-          'Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx',
+          'Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx',
         values: null,
       },
       invalid: {
         attribute: 'data-invalid',
         description:
-          'Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx',
+          'Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx',
         values: null,
       },
       readOnly: {
         attribute: 'data-readonly',
         description:
-          'Supplemental readOnly hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx',
+          'Supplemental readOnly hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx',
         values: null,
       },
       required: {
         attribute: 'data-required',
         description:
-          'Supplemental required hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx',
+          'Supplemental required hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx',
         values: null,
       },
       touched: {
         attribute: 'data-touched',
         description:
-          'Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx',
+          'Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx',
         values: null,
       },
       valid: {
         attribute: 'data-valid',
         description:
-          'Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx',
+          'Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx',
         values: null,
       },
     },
@@ -6229,6 +6283,25 @@ export const catalog = {
       },
     },
   },
+  'Select.Clear': {
+    member: 'Clear',
+    namespace: 'Select',
+    source: '@base-ui/react/select',
+    states: {
+      disabled: {
+        attribute: 'data-disabled',
+        description: 'Present when the button is disabled.',
+        url: 'https://base-ui.com/react/components/select#clear',
+        values: null,
+      },
+    },
+  },
+  'Select.Empty': {
+    member: 'Empty',
+    namespace: 'Select',
+    source: '@base-ui/react/select',
+    states: {},
+  },
   'Select.Group': {
     member: 'Group',
     namespace: 'Select',
@@ -6250,6 +6323,20 @@ export const catalog = {
         attribute: 'data-popup-open',
         description: 'Present when the corresponding popup is open.',
         url: 'https://base-ui.com/react/components/select#icon',
+        values: null,
+      },
+    },
+  },
+  'Select.Input': {
+    member: 'Input',
+    namespace: 'Select',
+    source: '@base-ui/react/select',
+    states: {
+      highlighted: {
+        attribute: 'data-highlighted',
+        description:
+          'Present while the input shows its focus ring.\nCleared when keyboard navigation highlights an item.',
+        url: 'https://base-ui.com/react/components/select#input',
         values: null,
       },
     },
@@ -6292,9 +6379,8 @@ export const catalog = {
       },
       selected: {
         attribute: 'data-selected',
-        description:
-          'Supplemental selected hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/item-indicator/SelectItemIndicator.tsx',
+        description: 'Present when the select item is selected.',
+        url: 'https://base-ui.com/react/components/select#item-indicator',
         values: null,
       },
       startingStyle: {
@@ -6319,50 +6405,50 @@ export const catalog = {
       dirty: {
         attribute: 'data-dirty',
         description:
-          'Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx',
+          'Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx',
         values: null,
       },
       disabled: {
         attribute: 'data-disabled',
         description:
-          'Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx',
+          'Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx',
         values: null,
       },
       filled: {
         attribute: 'data-filled',
         description:
-          'Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx',
+          'Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx',
         values: null,
       },
       focused: {
         attribute: 'data-focused',
         description:
-          'Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx',
+          'Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx',
         values: null,
       },
       invalid: {
         attribute: 'data-invalid',
         description:
-          'Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx',
+          'Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx',
         values: null,
       },
       touched: {
         attribute: 'data-touched',
         description:
-          'Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx',
+          'Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx',
         values: null,
       },
       valid: {
         attribute: 'data-valid',
         description:
-          'Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx',
+          'Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx',
         values: null,
       },
     },
@@ -6396,6 +6482,12 @@ export const catalog = {
         description: 'Present when the select is animating out.',
         url: 'https://base-ui.com/react/components/select#popup',
         values: null,
+      },
+      instant: {
+        attribute: 'data-instant',
+        description: 'Present if animations should be instant.',
+        url: 'https://base-ui.com/react/components/select#popup',
+        values: ['click', 'dismiss'],
       },
       open: {
         attribute: 'data-open',
@@ -6455,6 +6547,12 @@ export const catalog = {
         description: 'Present when the select popup is closed.',
         url: 'https://base-ui.com/react/components/select#positioner',
         values: null,
+      },
+      instant: {
+        attribute: 'data-instant',
+        description: 'Present if animations should be instant.',
+        url: 'https://base-ui.com/react/components/select#positioner',
+        values: ['click', 'dismiss'],
       },
       open: {
         attribute: 'data-open',
@@ -6729,8 +6827,8 @@ export const catalog = {
       filled: {
         attribute: 'data-filled',
         description:
-          'Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/control/SliderControl.tsx',
+          'Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/control/SliderControl.tsx',
         values: null,
       },
       focused: {
@@ -6796,8 +6894,8 @@ export const catalog = {
       filled: {
         attribute: 'data-filled',
         description:
-          'Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/indicator/SliderIndicator.tsx',
+          'Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/indicator/SliderIndicator.tsx',
         values: null,
       },
       focused: {
@@ -6844,64 +6942,64 @@ export const catalog = {
       dirty: {
         attribute: 'data-dirty',
         description:
-          'Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx',
+          'Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx',
         values: null,
       },
       disabled: {
         attribute: 'data-disabled',
         description:
-          'Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx',
+          'Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx',
         values: null,
       },
       dragging: {
         attribute: 'data-dragging',
         description:
-          'Supplemental dragging hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx',
+          'Supplemental dragging hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx',
         values: null,
       },
       filled: {
         attribute: 'data-filled',
         description:
-          'Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx',
+          'Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx',
         values: null,
       },
       focused: {
         attribute: 'data-focused',
         description:
-          'Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx',
+          'Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx',
         values: null,
       },
       invalid: {
         attribute: 'data-invalid',
         description:
-          'Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx',
+          'Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx',
         values: null,
       },
       orientation: {
         attribute: 'data-orientation',
         description:
-          'Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx',
+          'Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx',
         values: ['horizontal', 'vertical'],
       },
       touched: {
         attribute: 'data-touched',
         description:
-          'Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx',
+          'Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx',
         values: null,
       },
       valid: {
         attribute: 'data-valid',
         description:
-          'Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx',
+          'Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx',
         values: null,
       },
     },
@@ -6933,8 +7031,8 @@ export const catalog = {
       filled: {
         attribute: 'data-filled',
         description:
-          'Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/root/SliderRoot.tsx',
+          'Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/root/SliderRoot.tsx',
         values: null,
       },
       focused: {
@@ -6987,7 +7085,7 @@ export const catalog = {
       },
       disabled: {
         attribute: 'data-disabled',
-        description: 'Present when the slider is disabled.',
+        description: 'Present when the thumb or the slider is disabled.',
         url: 'https://base-ui.com/react/components/slider#thumb',
         values: null,
       },
@@ -7000,8 +7098,8 @@ export const catalog = {
       filled: {
         attribute: 'data-filled',
         description:
-          'Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/thumb/SliderThumb.tsx',
+          'Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/thumb/SliderThumb.tsx',
         values: null,
       },
       focused: {
@@ -7073,8 +7171,8 @@ export const catalog = {
       filled: {
         attribute: 'data-filled',
         description:
-          'Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/track/SliderTrack.tsx',
+          'Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/track/SliderTrack.tsx',
         values: null,
       },
       focused: {
@@ -7140,8 +7238,8 @@ export const catalog = {
       filled: {
         attribute: 'data-filled',
         description:
-          'Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/value/SliderValue.tsx',
+          'Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/value/SliderValue.tsx',
         values: null,
       },
       focused: {
@@ -7865,7 +7963,7 @@ export const catalog = {
         attribute: 'data-instant',
         description: 'Present if animations should be instant.',
         url: 'https://base-ui.com/react/components/tooltip#arrow',
-        values: ['delay', 'dismiss', 'focus'],
+        values: ['dismiss', 'delay', 'focus'],
       },
       open: {
         attribute: 'data-open',
@@ -7923,7 +8021,7 @@ export const catalog = {
         attribute: 'data-instant',
         description: 'Present if animations should be instant.',
         url: 'https://base-ui.com/react/components/tooltip#popup',
-        values: ['delay', 'dismiss', 'focus'],
+        values: ['dismiss', 'delay', 'focus'],
       },
       open: {
         attribute: 'data-open',
@@ -7986,8 +8084,8 @@ export const catalog = {
       instant: {
         attribute: 'data-instant',
         description:
-          'Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.',
-        url: 'https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx',
+          'Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.',
+        url: 'https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx',
         values: ['delay', 'dismiss', 'focus', 'tracking-cursor'],
       },
       open: {
@@ -8066,7 +8164,7 @@ export const catalog = {
         attribute: 'data-instant',
         description: 'Present if animations should be instant.',
         url: 'https://base-ui.com/react/components/tooltip#viewport',
-        values: ['delay', 'dismiss', 'focus'],
+        values: ['dismiss', 'delay', 'focus'],
       },
       previous: {
         attribute: 'data-previous',

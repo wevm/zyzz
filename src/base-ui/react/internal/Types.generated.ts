@@ -506,6 +506,14 @@ export type Parts = {
    * @see https://base-ui.com/react/components/menu
    */
   readonly 'Menu.CheckboxItemIndicator': typeof MenuComponents.Menu.CheckboxItemIndicator
+  /** Menu.Clear component from `@base-ui/react/menu`.
+   * @see https://base-ui.com/react/components/menu
+   */
+  readonly 'Menu.Clear': typeof MenuComponents.Menu.Clear
+  /** Menu.Empty component from `@base-ui/react/menu`.
+   * @see https://base-ui.com/react/components/menu
+   */
+  readonly 'Menu.Empty': typeof MenuComponents.Menu.Empty
   /** Menu.Group component from `@base-ui/react/menu`.
    * @see https://base-ui.com/react/components/menu
    */
@@ -514,6 +522,10 @@ export type Parts = {
    * @see https://base-ui.com/react/components/menu
    */
   readonly 'Menu.GroupLabel': typeof MenuComponents.Menu.GroupLabel
+  /** Menu.Input component from `@base-ui/react/menu`.
+   * @see https://base-ui.com/react/components/menu
+   */
+  readonly 'Menu.Input': typeof MenuComponents.Menu.Input
   /** Menu.Item component from `@base-ui/react/menu`.
    * @see https://base-ui.com/react/components/menu
    */
@@ -522,6 +534,10 @@ export type Parts = {
    * @see https://base-ui.com/react/components/menu
    */
   readonly 'Menu.LinkItem': typeof MenuComponents.Menu.LinkItem
+  /** Menu.List component from `@base-ui/react/menu`.
+   * @see https://base-ui.com/react/components/menu
+   */
+  readonly 'Menu.List': typeof MenuComponents.Menu.List
   /** Menu.Popup component from `@base-ui/react/menu`.
    * @see https://base-ui.com/react/components/menu
    */
@@ -810,6 +826,14 @@ export type Parts = {
    * @see https://base-ui.com/react/components/select
    */
   readonly 'Select.Backdrop': typeof SelectComponents.Select.Backdrop
+  /** Select.Clear component from `@base-ui/react/select`.
+   * @see https://base-ui.com/react/components/select
+   */
+  readonly 'Select.Clear': typeof SelectComponents.Select.Clear
+  /** Select.Empty component from `@base-ui/react/select`.
+   * @see https://base-ui.com/react/components/select
+   */
+  readonly 'Select.Empty': typeof SelectComponents.Select.Empty
   /** Select.Group component from `@base-ui/react/select`.
    * @see https://base-ui.com/react/components/select
    */
@@ -822,6 +846,10 @@ export type Parts = {
    * @see https://base-ui.com/react/components/select
    */
   readonly 'Select.Icon': typeof SelectComponents.Select.Icon
+  /** Select.Input component from `@base-ui/react/select`.
+   * @see https://base-ui.com/react/components/select
+   */
+  readonly 'Select.Input': typeof SelectComponents.Select.Input
   /** Select.Item component from `@base-ui/react/select`.
    * @see https://base-ui.com/react/components/select
    */
@@ -1036,9 +1064,9 @@ export type Parts = {
 export type States<body> = {
   /** Accordion.Header attribute styles. */
   readonly 'Accordion.Header': {
-    /** Supplemental closed hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental closed hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-closed`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx
      */
     readonly closed?: body
     /** Present when the accordion item is disabled.
@@ -1046,9 +1074,9 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/accordion#header
      */
     readonly disabled?: body
-    /** Supplemental hidden hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental hidden hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-hidden`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx
      */
     readonly hidden?: body
     /** Indicates the index of the accordion item.
@@ -1061,28 +1089,28 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/accordion#header
      */
     readonly open?: body
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx
      */
     readonly orientation?: {
-      /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx
        */
       readonly horizontal?: body
-      /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx
        */
       readonly vertical?: body
     }
   }
   /** Accordion.Item attribute styles. */
   readonly 'Accordion.Item': {
-    /** Supplemental closed hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental closed hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-closed`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx
      */
     readonly closed?: body
     /** Present when the accordion item is disabled.
@@ -1090,9 +1118,9 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/accordion#item
      */
     readonly disabled?: body
-    /** Supplemental hidden hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental hidden hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-hidden`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx
      */
     readonly hidden?: body
     /** Indicates the index of the accordion item.
@@ -1105,19 +1133,19 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/accordion#item
      */
     readonly open?: body
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx
      */
     readonly orientation?: {
-      /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx
        */
       readonly horizontal?: body
-      /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx
        */
       readonly vertical?: body
     }
@@ -1192,34 +1220,34 @@ export type States<body> = {
   }
   /** Accordion.Trigger attribute styles. */
   readonly 'Accordion.Trigger': {
-    /** Present when the accordion item is disabled.
+    /** Present when the trigger or its accordion item is disabled.
      * Attribute: `data-disabled`. Presence selector.
      * @see https://base-ui.com/react/components/accordion#trigger
      */
     readonly disabled?: body
-    /** Supplemental hidden hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental hidden hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-hidden`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
      */
     readonly hidden?: body
     /** The item index. Base UI 1.8.0 omits this attribute for index zero.
      * Attribute: `data-index`. Values: number.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
+     * @see https://base-ui.com/react/components/accordion#trigger
      */
     readonly index?: Readonly<Partial<Record<number | `${number}`, body>>>
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
      */
     readonly orientation?: {
-      /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
        */
       readonly horizontal?: body
-      /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
        */
       readonly vertical?: body
     }
@@ -1687,9 +1715,9 @@ export type States<body> = {
   }
   /** Autocomplete.List attribute styles. */
   readonly 'Autocomplete.List': {
-    /** Supplemental empty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the list is empty.
      * Attribute: `data-empty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/list/ComboboxList.tsx
+     * @see https://base-ui.com/react/components/autocomplete#list
      */
     readonly empty?: body
   }
@@ -1736,6 +1764,22 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/autocomplete#popup
      */
     readonly endingStyle?: body
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/autocomplete#popup
+     */
+    readonly instant?: {
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/autocomplete#popup
+       */
+      readonly click?: body
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/autocomplete#popup
+       */
+      readonly dismiss?: body
+    }
     /** Present when the popup is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/autocomplete#popup
@@ -1823,6 +1867,22 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/autocomplete#positioner
      */
     readonly empty?: body
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/autocomplete#positioner
+     */
+    readonly instant?: {
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/autocomplete#positioner
+       */
+      readonly click?: body
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/autocomplete#positioner
+       */
+      readonly dismiss?: body
+    }
     /** Present when the popup is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/autocomplete#positioner
@@ -2143,9 +2203,9 @@ export type States<body> = {
   }
   /** CheckboxGroup attribute styles. */
   readonly CheckboxGroup: {
-    /** Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dirty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly dirty?: body
     /** Present when the checkbox group is disabled.
@@ -2153,29 +2213,29 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/checkbox-group#checkbox-group
      */
     readonly disabled?: body
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly filled?: body
-    /** Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-focused`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly focused?: body
-    /** Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-invalid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly invalid?: body
-    /** Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-touched`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly touched?: body
-    /** Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-valid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly valid?: body
   }
@@ -2186,9 +2246,9 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/collapsible#panel
      */
     readonly closed?: body
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/collapsible/panel/CollapsiblePanel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/collapsible/panel/CollapsiblePanel.tsx
      */
     readonly disabled?: body
     /** Present when the panel is animating out.
@@ -2214,9 +2274,9 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/collapsible#root
      */
     readonly closed?: body
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/collapsible/root/CollapsibleRoot.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/collapsible/root/CollapsibleRoot.tsx
      */
     readonly disabled?: body
     /** Present when the collapsible is animating out.
@@ -2239,7 +2299,7 @@ export type States<body> = {
   readonly 'Collapsible.Trigger': {
     /** Present when the Collapsible.Root is disabled. Base UI 1.8.0 does not reflect the trigger-local disabled override in this attribute.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/collapsible/trigger/CollapsibleTrigger.tsx
+     * @see https://base-ui.com/react/components/collapsible#trigger
      */
     readonly disabled?: body
     /** Present when the collapsible panel is open.
@@ -2348,17 +2408,22 @@ export type States<body> = {
   }
   /** Combobox.Chip attribute styles. */
   readonly 'Combobox.Chip': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the chip is disabled.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/chip/ComboboxChip.tsx
+     * @see https://base-ui.com/react/components/combobox#chip
      */
     readonly disabled?: body
+    /** Present when the component is readonly.
+     * Attribute: `data-readonly`. Presence selector.
+     * @see https://base-ui.com/react/components/combobox#chip
+     */
+    readonly readonly?: body
   }
   /** Combobox.ChipRemove attribute styles. */
   readonly 'Combobox.ChipRemove': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the button is disabled.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/chip-remove/ComboboxChipRemove.tsx
+     * @see https://base-ui.com/react/components/combobox#chip-remove
      */
     readonly disabled?: body
   }
@@ -2623,9 +2688,9 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/combobox#item-indicator
      */
     readonly endingStyle?: body
-    /** Supplemental selected hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the item is selected.
      * Attribute: `data-selected`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/item-indicator/ComboboxItemIndicator.tsx
+     * @see https://base-ui.com/react/components/combobox#item-indicator
      */
     readonly selected?: body
     /** Present when the indicator begins animating in.
@@ -2636,47 +2701,47 @@ export type States<body> = {
   }
   /** Combobox.Label attribute styles. */
   readonly 'Combobox.Label': {
-    /** Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dirty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly dirty?: body
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly disabled?: body
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly filled?: body
-    /** Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-focused`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly focused?: body
-    /** Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-invalid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly invalid?: body
-    /** Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-touched`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly touched?: body
-    /** Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-valid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly valid?: body
   }
   /** Combobox.List attribute styles. */
   readonly 'Combobox.List': {
-    /** Supplemental empty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the list is empty.
      * Attribute: `data-empty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/list/ComboboxList.tsx
+     * @see https://base-ui.com/react/components/combobox#list
      */
     readonly empty?: body
   }
@@ -2723,6 +2788,22 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/combobox#popup
      */
     readonly endingStyle?: body
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/combobox#popup
+     */
+    readonly instant?: {
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/combobox#popup
+       */
+      readonly click?: body
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/combobox#popup
+       */
+      readonly dismiss?: body
+    }
     /** Present when the popup is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/combobox#popup
@@ -2810,6 +2891,22 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/combobox#positioner
      */
     readonly empty?: body
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/combobox#positioner
+     */
+    readonly instant?: {
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/combobox#positioner
+       */
+      readonly click?: body
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/combobox#positioner
+       */
+      readonly dismiss?: body
+    }
     /** Present when the popup is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/combobox#positioner
@@ -3100,9 +3197,9 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/context-menu#checkbox-item-indicator
      */
     readonly endingStyle?: body
-    /** Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu checkbox item is highlighted.
      * Attribute: `data-highlighted`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicator.tsx
+     * @see https://base-ui.com/react/components/context-menu#checkbox-item-indicator
      */
     readonly highlighted?: body
     /** Present when the indicator begins animating in.
@@ -3200,9 +3297,9 @@ export type States<body> = {
        */
       readonly 'trigger-change'?: body
     }
-    /** Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu is a submenu.
      * Attribute: `data-nested`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/popup/MenuPopup.tsx
+     * @see https://base-ui.com/react/components/context-menu#popup
      */
     readonly nested?: body
     /** Present when the menu is open.
@@ -3287,35 +3384,35 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/context-menu#positioner
      */
     readonly closed?: body
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
      */
     readonly instant?: {
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
        */
       readonly click?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
        */
       readonly dismiss?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
        */
       readonly group?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
        */
       readonly 'trigger-change'?: body
     }
-    /** Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu is a submenu.
      * Attribute: `data-nested`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+     * @see https://base-ui.com/react/components/context-menu#positioner
      */
     readonly nested?: body
     /** Present when the menu popup is open.
@@ -3362,9 +3459,9 @@ export type States<body> = {
   }
   /** ContextMenu.RadioGroup attribute styles. */
   readonly 'ContextMenu.RadioGroup': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu radio group is disabled.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-group/MenuRadioGroup.tsx
+     * @see https://base-ui.com/react/components/context-menu#radio-group
      */
     readonly disabled?: body
   }
@@ -3408,9 +3505,9 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/context-menu#radio-item-indicator
      */
     readonly endingStyle?: body
-    /** Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu radio item is highlighted.
      * Attribute: `data-highlighted`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicator.tsx
+     * @see https://base-ui.com/react/components/context-menu#radio-item-indicator
      */
     readonly highlighted?: body
     /** Present when the radio indicator begins animating in.
@@ -3612,14 +3709,14 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/drawer#backdrop
      */
     readonly startingStyle?: body
-    /** Supplemental swipeDismiss hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental swipeDismiss hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-swipe-dismiss`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx
      */
     readonly swipeDismiss?: body
-    /** Supplemental swiping hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental swiping hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-swiping`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx
      */
     readonly swiping?: body
   }
@@ -3631,27 +3728,27 @@ export type States<body> = {
   readonly 'Drawer.Description': {}
   /** Drawer.Indent attribute styles. */
   readonly 'Drawer.Indent': {
-    /** Supplemental active hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental active hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-active`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent/DrawerIndent.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent/DrawerIndent.tsx
      */
     readonly active?: body
-    /** Supplemental inactive hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental inactive hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-inactive`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent/DrawerIndent.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent/DrawerIndent.tsx
      */
     readonly inactive?: body
   }
   /** Drawer.IndentBackground attribute styles. */
   readonly 'Drawer.IndentBackground': {
-    /** Supplemental active hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental active hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-active`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx
      */
     readonly active?: body
-    /** Supplemental inactive hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental inactive hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-inactive`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx
      */
     readonly inactive?: body
   }
@@ -4052,17 +4149,17 @@ export type States<body> = {
   }
   /** Fieldset.Legend attribute styles. */
   readonly 'Fieldset.Legend': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the fieldset is disabled.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/fieldset/legend/FieldsetLegend.tsx
+     * @see https://base-ui.com/react/components/fieldset#legend
      */
     readonly disabled?: body
   }
   /** Fieldset.Root attribute styles. */
   readonly 'Fieldset.Root': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/fieldset/root/FieldsetRoot.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/fieldset/root/FieldsetRoot.tsx
      */
     readonly disabled?: body
   }
@@ -4244,9 +4341,9 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/menu#checkbox-item-indicator
      */
     readonly endingStyle?: body
-    /** Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu checkbox item is highlighted.
      * Attribute: `data-highlighted`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicator.tsx
+     * @see https://base-ui.com/react/components/menu#checkbox-item-indicator
      */
     readonly highlighted?: body
     /** Present when the indicator begins animating in.
@@ -4260,10 +4357,29 @@ export type States<body> = {
      */
     readonly unchecked?: body
   }
+  /** Menu.Clear attribute styles. */
+  readonly 'Menu.Clear': {
+    /** Present when the button is disabled.
+     * Attribute: `data-disabled`. Presence selector.
+     * @see https://base-ui.com/react/components/menu#clear
+     */
+    readonly disabled?: body
+  }
+  /** Menu.Empty attribute styles. */
+  readonly 'Menu.Empty': {}
   /** Menu.Group attribute styles. */
   readonly 'Menu.Group': {}
   /** Menu.GroupLabel attribute styles. */
   readonly 'Menu.GroupLabel': {}
+  /** Menu.Input attribute styles. */
+  readonly 'Menu.Input': {
+    /** Present while the input shows its focus ring.
+Cleared when keyboard navigation highlights an item.
+     * Attribute: `data-highlighted`. Presence selector.
+     * @see https://base-ui.com/react/components/menu#input
+     */
+    readonly highlighted?: body
+  }
   /** Menu.Item attribute styles. */
   readonly 'Menu.Item': {
     /** Present when the menu item is disabled.
@@ -4285,6 +4401,8 @@ export type States<body> = {
      */
     readonly highlighted?: body
   }
+  /** Menu.List attribute styles. */
+  readonly 'Menu.List': {}
   /** Menu.Popup attribute styles. */
   readonly 'Menu.Popup': {
     /** Indicates how the popup is aligned relative to specified side.
@@ -4344,9 +4462,9 @@ export type States<body> = {
        */
       readonly 'trigger-change'?: body
     }
-    /** Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu is a submenu.
      * Attribute: `data-nested`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/popup/MenuPopup.tsx
+     * @see https://base-ui.com/react/components/menu#popup
      */
     readonly nested?: body
     /** Present when the menu is open.
@@ -4431,35 +4549,35 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/menu#positioner
      */
     readonly closed?: body
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/menu/positioner/MenuPositioner.tsx
      */
     readonly instant?: {
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/menu/positioner/MenuPositioner.tsx
        */
       readonly click?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/menu/positioner/MenuPositioner.tsx
        */
       readonly dismiss?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/menu/positioner/MenuPositioner.tsx
        */
       readonly group?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/menu/positioner/MenuPositioner.tsx
        */
       readonly 'trigger-change'?: body
     }
-    /** Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu is a submenu.
      * Attribute: `data-nested`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+     * @see https://base-ui.com/react/components/menu#positioner
      */
     readonly nested?: body
     /** Present when the menu popup is open.
@@ -4506,9 +4624,9 @@ export type States<body> = {
   }
   /** Menu.RadioGroup attribute styles. */
   readonly 'Menu.RadioGroup': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu radio group is disabled.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-group/MenuRadioGroup.tsx
+     * @see https://base-ui.com/react/components/menu#radio-group
      */
     readonly disabled?: body
   }
@@ -4552,9 +4670,9 @@ export type States<body> = {
      * @see https://base-ui.com/react/components/menu#radio-item-indicator
      */
     readonly endingStyle?: body
-    /** Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu radio item is highlighted.
      * Attribute: `data-highlighted`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicator.tsx
+     * @see https://base-ui.com/react/components/menu#radio-item-indicator
      */
     readonly highlighted?: body
     /** Present when the radio indicator begins animating in.
@@ -4944,9 +5062,9 @@ Contains space-separated values for both horizontal and vertical axes.
   }
   /** NavigationMenu.List attribute styles. */
   readonly 'NavigationMenu.List': {
-    /** Supplemental open hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental open hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-open`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/navigation-menu/list/NavigationMenuList.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/navigation-menu/list/NavigationMenuList.tsx
      */
     readonly open?: body
   }
@@ -5119,14 +5237,14 @@ Contains space-separated values for both horizontal and vertical axes.
   }
   /** NavigationMenu.Root attribute styles. */
   readonly 'NavigationMenu.Root': {
-    /** Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental nested hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-nested`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx
      */
     readonly nested?: body
-    /** Supplemental open hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental open hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-open`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx
      */
     readonly open?: body
   }
@@ -5889,29 +6007,29 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/popover#positioner
      */
     readonly closed?: body
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `focus`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
      */
     readonly instant?: {
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `focus`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
        */
       readonly click?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `focus`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
        */
       readonly dismiss?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `focus`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
        */
       readonly focus?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `click`, `dismiss`, `focus`, `trigger-change`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
        */
       readonly 'trigger-change'?: body
     }
@@ -6305,19 +6423,19 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/preview-card#positioner
      */
     readonly closed?: body
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `dismiss`, `focus`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
      */
     readonly instant?: {
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `dismiss`, `focus`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
        */
       readonly dismiss?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `dismiss`, `focus`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
        */
       readonly focus?: body
     }
@@ -6694,9 +6812,9 @@ Contains space-separated values for both horizontal and vertical axes.
   }
   /** RadioGroup attribute styles. */
   readonly RadioGroup: {
-    /** Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dirty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly dirty?: body
     /** Present when the radio group is disabled.
@@ -6704,39 +6822,39 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/radio-group#radio-group
      */
     readonly disabled?: body
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly filled?: body
-    /** Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-focused`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly focused?: body
-    /** Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-invalid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly invalid?: body
-    /** Supplemental readOnly hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental readOnly hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-readonly`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly readOnly?: body
-    /** Supplemental required hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental required hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-required`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly required?: body
-    /** Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-touched`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly touched?: body
-    /** Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-valid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly valid?: body
   }
@@ -7042,6 +7160,16 @@ Contains space-separated values for both horizontal and vertical axes.
      */
     readonly startingStyle?: body
   }
+  /** Select.Clear attribute styles. */
+  readonly 'Select.Clear': {
+    /** Present when the button is disabled.
+     * Attribute: `data-disabled`. Presence selector.
+     * @see https://base-ui.com/react/components/select#clear
+     */
+    readonly disabled?: body
+  }
+  /** Select.Empty attribute styles. */
+  readonly 'Select.Empty': {}
   /** Select.Group attribute styles. */
   readonly 'Select.Group': {}
   /** Select.GroupLabel attribute styles. */
@@ -7053,6 +7181,15 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/select#icon
      */
     readonly popupOpen?: body
+  }
+  /** Select.Input attribute styles. */
+  readonly 'Select.Input': {
+    /** Present while the input shows its focus ring.
+Cleared when keyboard navigation highlights an item.
+     * Attribute: `data-highlighted`. Presence selector.
+     * @see https://base-ui.com/react/components/select#input
+     */
+    readonly highlighted?: body
   }
   /** Select.Item attribute styles. */
   readonly 'Select.Item': {
@@ -7079,9 +7216,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/select#item-indicator
      */
     readonly endingStyle?: body
-    /** Supplemental selected hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the select item is selected.
      * Attribute: `data-selected`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/item-indicator/SelectItemIndicator.tsx
+     * @see https://base-ui.com/react/components/select#item-indicator
      */
     readonly selected?: body
     /** Present when the indicator begins animating in.
@@ -7094,39 +7231,39 @@ Contains space-separated values for both horizontal and vertical axes.
   readonly 'Select.ItemText': {}
   /** Select.Label attribute styles. */
   readonly 'Select.Label': {
-    /** Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dirty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly dirty?: body
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly disabled?: body
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly filled?: body
-    /** Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-focused`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly focused?: body
-    /** Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-invalid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly invalid?: body
-    /** Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-touched`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly touched?: body
-    /** Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-valid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly valid?: body
   }
@@ -7165,6 +7302,22 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/select#popup
      */
     readonly endingStyle?: body
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/select#popup
+     */
+    readonly instant?: {
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/select#popup
+       */
+      readonly click?: body
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/select#popup
+       */
+      readonly dismiss?: body
+    }
     /** Present when the select is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/select#popup
@@ -7252,6 +7405,22 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/select#positioner
      */
     readonly closed?: body
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/select#positioner
+     */
+    readonly instant?: {
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/select#positioner
+       */
+      readonly click?: body
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/select#positioner
+       */
+      readonly dismiss?: body
+    }
     /** Present when the select popup is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/select#positioner
@@ -7584,9 +7753,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#control
      */
     readonly dragging?: body
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/control/SliderControl.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/control/SliderControl.tsx
      */
     readonly filled?: body
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -7643,9 +7812,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#indicator
      */
     readonly dragging?: body
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/indicator/SliderIndicator.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/indicator/SliderIndicator.tsx
      */
     readonly filled?: body
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -7687,60 +7856,60 @@ Contains space-separated values for both horizontal and vertical axes.
   }
   /** Slider.Label attribute styles. */
   readonly 'Slider.Label': {
-    /** Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dirty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly dirty?: body
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly disabled?: body
-    /** Supplemental dragging hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dragging hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dragging`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly dragging?: body
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly filled?: body
-    /** Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-focused`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly focused?: body
-    /** Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-invalid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly invalid?: body
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly orientation?: {
-      /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
        */
       readonly horizontal?: body
-      /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
        */
       readonly vertical?: body
     }
-    /** Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-touched`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly touched?: body
-    /** Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-valid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly valid?: body
   }
@@ -7761,9 +7930,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#root
      */
     readonly dragging?: body
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/root/SliderRoot.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/root/SliderRoot.tsx
      */
     readonly filled?: body
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -7810,7 +7979,7 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#thumb
      */
     readonly dirty?: body
-    /** Present when the slider is disabled.
+    /** Present when the thumb or the slider is disabled.
      * Attribute: `data-disabled`. Presence selector.
      * @see https://base-ui.com/react/components/slider#thumb
      */
@@ -7820,9 +7989,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#thumb
      */
     readonly dragging?: body
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/thumb/SliderThumb.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/thumb/SliderThumb.tsx
      */
     readonly filled?: body
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -7884,9 +8053,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#track
      */
     readonly dragging?: body
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/track/SliderTrack.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/track/SliderTrack.tsx
      */
     readonly filled?: body
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -7943,9 +8112,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#value
      */
     readonly dragging?: body
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/value/SliderValue.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/value/SliderValue.tsx
      */
     readonly filled?: body
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -8840,22 +9009,22 @@ Contains space-separated values for both horizontal and vertical axes.
      */
     readonly closed?: body
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#arrow
      */
     readonly instant?: {
       /** Present if animations should be instant.
-       * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
-       * @see https://base-ui.com/react/components/tooltip#arrow
-       */
-      readonly delay?: body
-      /** Present if animations should be instant.
-       * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+       * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
        * @see https://base-ui.com/react/components/tooltip#arrow
        */
       readonly dismiss?: body
       /** Present if animations should be instant.
-       * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+       * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/tooltip#arrow
+       */
+      readonly delay?: body
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
        * @see https://base-ui.com/react/components/tooltip#arrow
        */
       readonly focus?: body
@@ -8941,22 +9110,22 @@ Contains space-separated values for both horizontal and vertical axes.
      */
     readonly endingStyle?: body
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#popup
      */
     readonly instant?: {
       /** Present if animations should be instant.
-       * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
-       * @see https://base-ui.com/react/components/tooltip#popup
-       */
-      readonly delay?: body
-      /** Present if animations should be instant.
-       * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+       * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
        * @see https://base-ui.com/react/components/tooltip#popup
        */
       readonly dismiss?: body
       /** Present if animations should be instant.
-       * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+       * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/tooltip#popup
+       */
+      readonly delay?: body
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
        * @see https://base-ui.com/react/components/tooltip#popup
        */
       readonly focus?: body
@@ -9043,29 +9212,29 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/tooltip#positioner
      */
     readonly closed?: body
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`, `tracking-cursor`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
      */
     readonly instant?: {
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`, `tracking-cursor`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
        */
       readonly delay?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`, `tracking-cursor`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
        */
       readonly dismiss?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`, `tracking-cursor`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
        */
       readonly focus?: body
-      /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+      /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
        * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`, `tracking-cursor`. A null upstream state omits the attribute.
-       * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
+       * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
        */
       readonly 'tracking-cursor'?: body
     }
@@ -9203,22 +9372,22 @@ Contains space-separated values for both horizontal and vertical axes.
      */
     readonly current?: body
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#viewport
      */
     readonly instant?: {
       /** Present if animations should be instant.
-       * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
-       * @see https://base-ui.com/react/components/tooltip#viewport
-       */
-      readonly delay?: body
-      /** Present if animations should be instant.
-       * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+       * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
        * @see https://base-ui.com/react/components/tooltip#viewport
        */
       readonly dismiss?: body
       /** Present if animations should be instant.
-       * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+       * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
+       * @see https://base-ui.com/react/components/tooltip#viewport
+       */
+      readonly delay?: body
+      /** Present if animations should be instant.
+       * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
        * @see https://base-ui.com/react/components/tooltip#viewport
        */
       readonly focus?: body
@@ -9240,9 +9409,9 @@ Contains space-separated values for both horizontal and vertical axes.
 export type Selectors = {
   /** Accordion.Header attribute styles. */
   readonly 'Accordion.Header': {
-    /** Supplemental closed hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental closed hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-closed`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx
      */
     readonly '&[data-closed]'?: true
     /** Present when the accordion item is disabled.
@@ -9250,9 +9419,9 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/accordion#header
      */
     readonly '&[data-disabled]'?: true
-    /** Supplemental hidden hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental hidden hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-hidden`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx
      */
     readonly '&[data-hidden]'?: true
     /** Indicates the index of the accordion item.
@@ -9265,27 +9434,27 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/accordion#header
      */
     readonly '&[data-open]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx
      */
     readonly '&[data-orientation]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx
      */
     readonly '&[data-orientation="horizontal"]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/header/AccordionHeader.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/header/AccordionHeader.tsx
      */
     readonly '&[data-orientation="vertical"]'?: true
   }
   /** Accordion.Item attribute styles. */
   readonly 'Accordion.Item': {
-    /** Supplemental closed hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental closed hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-closed`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx
      */
     readonly '&[data-closed]'?: true
     /** Present when the accordion item is disabled.
@@ -9293,9 +9462,9 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/accordion#item
      */
     readonly '&[data-disabled]'?: true
-    /** Supplemental hidden hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental hidden hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-hidden`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx
      */
     readonly '&[data-hidden]'?: true
     /** Indicates the index of the accordion item.
@@ -9308,19 +9477,19 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/accordion#item
      */
     readonly '&[data-open]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx
      */
     readonly '&[data-orientation]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx
      */
     readonly '&[data-orientation="horizontal"]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/item/AccordionItem.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/item/AccordionItem.tsx
      */
     readonly '&[data-orientation="vertical"]'?: true
   }
@@ -9392,34 +9561,34 @@ export type Selectors = {
   }
   /** Accordion.Trigger attribute styles. */
   readonly 'Accordion.Trigger': {
-    /** Present when the accordion item is disabled.
+    /** Present when the trigger or its accordion item is disabled.
      * Attribute: `data-disabled`. Presence selector.
      * @see https://base-ui.com/react/components/accordion#trigger
      */
     readonly '&[data-disabled]'?: true
-    /** Supplemental hidden hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental hidden hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-hidden`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
      */
     readonly '&[data-hidden]'?: true
     /** The item index. Base UI 1.8.0 omits this attribute for index zero.
      * Attribute: `data-index`. Values: number.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
+     * @see https://base-ui.com/react/components/accordion#trigger
      */
     readonly '&[data-index]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
      */
     readonly '&[data-orientation]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
      */
     readonly '&[data-orientation="horizontal"]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/accordion/trigger/AccordionTrigger.tsx
      */
     readonly '&[data-orientation="vertical"]'?: true
     /** Present when the accordion panel is open.
@@ -9882,9 +10051,9 @@ export type Selectors = {
   }
   /** Autocomplete.List attribute styles. */
   readonly 'Autocomplete.List': {
-    /** Supplemental empty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the list is empty.
      * Attribute: `data-empty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/list/ComboboxList.tsx
+     * @see https://base-ui.com/react/components/autocomplete#list
      */
     readonly '&[data-empty]'?: true
   }
@@ -9930,6 +10099,21 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/autocomplete#popup
      */
     readonly '&[data-ending-style]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/autocomplete#popup
+     */
+    readonly '&[data-instant]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/autocomplete#popup
+     */
+    readonly '&[data-instant="click"]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/autocomplete#popup
+     */
+    readonly '&[data-instant="dismiss"]'?: true
     /** Present when the popup is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/autocomplete#popup
@@ -10015,6 +10199,21 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/autocomplete#positioner
      */
     readonly '&[data-empty]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/autocomplete#positioner
+     */
+    readonly '&[data-instant]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/autocomplete#positioner
+     */
+    readonly '&[data-instant="click"]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/autocomplete#positioner
+     */
+    readonly '&[data-instant="dismiss"]'?: true
     /** Present when the popup is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/autocomplete#positioner
@@ -10333,9 +10532,9 @@ export type Selectors = {
   }
   /** CheckboxGroup attribute styles. */
   readonly CheckboxGroup: {
-    /** Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dirty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly '&[data-dirty]'?: true
     /** Present when the checkbox group is disabled.
@@ -10343,29 +10542,29 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/checkbox-group#checkbox-group
      */
     readonly '&[data-disabled]'?: true
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly '&[data-filled]'?: true
-    /** Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-focused`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly '&[data-focused]'?: true
-    /** Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-invalid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly '&[data-invalid]'?: true
-    /** Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-touched`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly '&[data-touched]'?: true
-    /** Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-valid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/checkbox-group/CheckboxGroup.tsx
      */
     readonly '&[data-valid]'?: true
   }
@@ -10376,9 +10575,9 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/collapsible#panel
      */
     readonly '&[data-closed]'?: true
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/collapsible/panel/CollapsiblePanel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/collapsible/panel/CollapsiblePanel.tsx
      */
     readonly '&[data-disabled]'?: true
     /** Present when the panel is animating out.
@@ -10404,9 +10603,9 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/collapsible#root
      */
     readonly '&[data-closed]'?: true
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/collapsible/root/CollapsibleRoot.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/collapsible/root/CollapsibleRoot.tsx
      */
     readonly '&[data-disabled]'?: true
     /** Present when the collapsible is animating out.
@@ -10429,7 +10628,7 @@ export type Selectors = {
   readonly 'Collapsible.Trigger': {
     /** Present when the Collapsible.Root is disabled. Base UI 1.8.0 does not reflect the trigger-local disabled override in this attribute.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/collapsible/trigger/CollapsibleTrigger.tsx
+     * @see https://base-ui.com/react/components/collapsible#trigger
      */
     readonly '&[data-disabled]'?: true
     /** Present when the collapsible panel is open.
@@ -10536,17 +10735,22 @@ export type Selectors = {
   }
   /** Combobox.Chip attribute styles. */
   readonly 'Combobox.Chip': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the chip is disabled.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/chip/ComboboxChip.tsx
+     * @see https://base-ui.com/react/components/combobox#chip
      */
     readonly '&[data-disabled]'?: true
+    /** Present when the component is readonly.
+     * Attribute: `data-readonly`. Presence selector.
+     * @see https://base-ui.com/react/components/combobox#chip
+     */
+    readonly '&[data-readonly]'?: true
   }
   /** Combobox.ChipRemove attribute styles. */
   readonly 'Combobox.ChipRemove': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the button is disabled.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/chip-remove/ComboboxChipRemove.tsx
+     * @see https://base-ui.com/react/components/combobox#chip-remove
      */
     readonly '&[data-disabled]'?: true
   }
@@ -10809,9 +11013,9 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/combobox#item-indicator
      */
     readonly '&[data-ending-style]'?: true
-    /** Supplemental selected hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the item is selected.
      * Attribute: `data-selected`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/item-indicator/ComboboxItemIndicator.tsx
+     * @see https://base-ui.com/react/components/combobox#item-indicator
      */
     readonly '&[data-selected]'?: true
     /** Present when the indicator begins animating in.
@@ -10822,47 +11026,47 @@ export type Selectors = {
   }
   /** Combobox.Label attribute styles. */
   readonly 'Combobox.Label': {
-    /** Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dirty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly '&[data-dirty]'?: true
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly '&[data-disabled]'?: true
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly '&[data-filled]'?: true
-    /** Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-focused`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly '&[data-focused]'?: true
-    /** Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-invalid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly '&[data-invalid]'?: true
-    /** Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-touched`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly '&[data-touched]'?: true
-    /** Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-valid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/label/ComboboxLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/combobox/label/ComboboxLabel.tsx
      */
     readonly '&[data-valid]'?: true
   }
   /** Combobox.List attribute styles. */
   readonly 'Combobox.List': {
-    /** Supplemental empty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the list is empty.
      * Attribute: `data-empty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/combobox/list/ComboboxList.tsx
+     * @see https://base-ui.com/react/components/combobox#list
      */
     readonly '&[data-empty]'?: true
   }
@@ -10908,6 +11112,21 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/combobox#popup
      */
     readonly '&[data-ending-style]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/combobox#popup
+     */
+    readonly '&[data-instant]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/combobox#popup
+     */
+    readonly '&[data-instant="click"]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/combobox#popup
+     */
+    readonly '&[data-instant="dismiss"]'?: true
     /** Present when the popup is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/combobox#popup
@@ -10993,6 +11212,21 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/combobox#positioner
      */
     readonly '&[data-empty]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/combobox#positioner
+     */
+    readonly '&[data-instant]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/combobox#positioner
+     */
+    readonly '&[data-instant="click"]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/combobox#positioner
+     */
+    readonly '&[data-instant="dismiss"]'?: true
     /** Present when the popup is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/combobox#positioner
@@ -11279,9 +11513,9 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/context-menu#checkbox-item-indicator
      */
     readonly '&[data-ending-style]'?: true
-    /** Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu checkbox item is highlighted.
      * Attribute: `data-highlighted`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicator.tsx
+     * @see https://base-ui.com/react/components/context-menu#checkbox-item-indicator
      */
     readonly '&[data-highlighted]'?: true
     /** Present when the indicator begins animating in.
@@ -11377,9 +11611,9 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/context-menu#popup
      */
     readonly '&[data-instant="trigger-change"]'?: true
-    /** Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu is a submenu.
      * Attribute: `data-nested`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/popup/MenuPopup.tsx
+     * @see https://base-ui.com/react/components/context-menu#popup
      */
     readonly '&[data-nested]'?: true
     /** Present when the menu is open.
@@ -11462,34 +11696,34 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/context-menu#positioner
      */
     readonly '&[data-closed]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
      */
     readonly '&[data-instant]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
      */
     readonly '&[data-instant="click"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
      */
     readonly '&[data-instant="dismiss"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
      */
     readonly '&[data-instant="group"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
      */
     readonly '&[data-instant="trigger-change"]'?: true
-    /** Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu is a submenu.
      * Attribute: `data-nested`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/context-menu/positioner/ContextMenuPositioner.tsx
+     * @see https://base-ui.com/react/components/context-menu#positioner
      */
     readonly '&[data-nested]'?: true
     /** Present when the menu popup is open.
@@ -11535,9 +11769,9 @@ export type Selectors = {
   }
   /** ContextMenu.RadioGroup attribute styles. */
   readonly 'ContextMenu.RadioGroup': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu radio group is disabled.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-group/MenuRadioGroup.tsx
+     * @see https://base-ui.com/react/components/context-menu#radio-group
      */
     readonly '&[data-disabled]'?: true
   }
@@ -11581,9 +11815,9 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/context-menu#radio-item-indicator
      */
     readonly '&[data-ending-style]'?: true
-    /** Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu radio item is highlighted.
      * Attribute: `data-highlighted`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicator.tsx
+     * @see https://base-ui.com/react/components/context-menu#radio-item-indicator
      */
     readonly '&[data-highlighted]'?: true
     /** Present when the radio indicator begins animating in.
@@ -11784,14 +12018,14 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/drawer#backdrop
      */
     readonly '&[data-starting-style]'?: true
-    /** Supplemental swipeDismiss hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental swipeDismiss hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-swipe-dismiss`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx
      */
     readonly '&[data-swipe-dismiss]'?: true
-    /** Supplemental swiping hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental swiping hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-swiping`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/backdrop/DrawerBackdrop.tsx
      */
     readonly '&[data-swiping]'?: true
   }
@@ -11803,27 +12037,27 @@ export type Selectors = {
   readonly 'Drawer.Description': {}
   /** Drawer.Indent attribute styles. */
   readonly 'Drawer.Indent': {
-    /** Supplemental active hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental active hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-active`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent/DrawerIndent.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent/DrawerIndent.tsx
      */
     readonly '&[data-active]'?: true
-    /** Supplemental inactive hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental inactive hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-inactive`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent/DrawerIndent.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent/DrawerIndent.tsx
      */
     readonly '&[data-inactive]'?: true
   }
   /** Drawer.IndentBackground attribute styles. */
   readonly 'Drawer.IndentBackground': {
-    /** Supplemental active hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental active hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-active`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx
      */
     readonly '&[data-active]'?: true
-    /** Supplemental inactive hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental inactive hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-inactive`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx
      */
     readonly '&[data-inactive]'?: true
   }
@@ -12222,17 +12456,17 @@ export type Selectors = {
   }
   /** Fieldset.Legend attribute styles. */
   readonly 'Fieldset.Legend': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the fieldset is disabled.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/fieldset/legend/FieldsetLegend.tsx
+     * @see https://base-ui.com/react/components/fieldset#legend
      */
     readonly '&[data-disabled]'?: true
   }
   /** Fieldset.Root attribute styles. */
   readonly 'Fieldset.Root': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/fieldset/root/FieldsetRoot.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/fieldset/root/FieldsetRoot.tsx
      */
     readonly '&[data-disabled]'?: true
   }
@@ -12412,9 +12646,9 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/menu#checkbox-item-indicator
      */
     readonly '&[data-ending-style]'?: true
-    /** Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu checkbox item is highlighted.
      * Attribute: `data-highlighted`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicator.tsx
+     * @see https://base-ui.com/react/components/menu#checkbox-item-indicator
      */
     readonly '&[data-highlighted]'?: true
     /** Present when the indicator begins animating in.
@@ -12428,10 +12662,29 @@ export type Selectors = {
      */
     readonly '&[data-unchecked]'?: true
   }
+  /** Menu.Clear attribute styles. */
+  readonly 'Menu.Clear': {
+    /** Present when the button is disabled.
+     * Attribute: `data-disabled`. Presence selector.
+     * @see https://base-ui.com/react/components/menu#clear
+     */
+    readonly '&[data-disabled]'?: true
+  }
+  /** Menu.Empty attribute styles. */
+  readonly 'Menu.Empty': {}
   /** Menu.Group attribute styles. */
   readonly 'Menu.Group': {}
   /** Menu.GroupLabel attribute styles. */
   readonly 'Menu.GroupLabel': {}
+  /** Menu.Input attribute styles. */
+  readonly 'Menu.Input': {
+    /** Present while the input shows its focus ring.
+Cleared when keyboard navigation highlights an item.
+     * Attribute: `data-highlighted`. Presence selector.
+     * @see https://base-ui.com/react/components/menu#input
+     */
+    readonly '&[data-highlighted]'?: true
+  }
   /** Menu.Item attribute styles. */
   readonly 'Menu.Item': {
     /** Present when the menu item is disabled.
@@ -12453,6 +12706,8 @@ export type Selectors = {
      */
     readonly '&[data-highlighted]'?: true
   }
+  /** Menu.List attribute styles. */
+  readonly 'Menu.List': {}
   /** Menu.Popup attribute styles. */
   readonly 'Menu.Popup': {
     /** Indicates how the popup is aligned relative to specified side.
@@ -12510,9 +12765,9 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/menu#popup
      */
     readonly '&[data-instant="trigger-change"]'?: true
-    /** Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu is a submenu.
      * Attribute: `data-nested`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/popup/MenuPopup.tsx
+     * @see https://base-ui.com/react/components/menu#popup
      */
     readonly '&[data-nested]'?: true
     /** Present when the menu is open.
@@ -12595,34 +12850,34 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/menu#positioner
      */
     readonly '&[data-closed]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/menu/positioner/MenuPositioner.tsx
      */
     readonly '&[data-instant]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/menu/positioner/MenuPositioner.tsx
      */
     readonly '&[data-instant="click"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/menu/positioner/MenuPositioner.tsx
      */
     readonly '&[data-instant="dismiss"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/menu/positioner/MenuPositioner.tsx
      */
     readonly '&[data-instant="group"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `group`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/menu/positioner/MenuPositioner.tsx
      */
     readonly '&[data-instant="trigger-change"]'?: true
-    /** Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu is a submenu.
      * Attribute: `data-nested`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/positioner/MenuPositioner.tsx
+     * @see https://base-ui.com/react/components/menu#positioner
      */
     readonly '&[data-nested]'?: true
     /** Present when the menu popup is open.
@@ -12668,9 +12923,9 @@ export type Selectors = {
   }
   /** Menu.RadioGroup attribute styles. */
   readonly 'Menu.RadioGroup': {
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu radio group is disabled.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-group/MenuRadioGroup.tsx
+     * @see https://base-ui.com/react/components/menu#radio-group
      */
     readonly '&[data-disabled]'?: true
   }
@@ -12714,9 +12969,9 @@ export type Selectors = {
      * @see https://base-ui.com/react/components/menu#radio-item-indicator
      */
     readonly '&[data-ending-style]'?: true
-    /** Supplemental highlighted hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the menu radio item is highlighted.
      * Attribute: `data-highlighted`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicator.tsx
+     * @see https://base-ui.com/react/components/menu#radio-item-indicator
      */
     readonly '&[data-highlighted]'?: true
     /** Present when the radio indicator begins animating in.
@@ -13099,9 +13354,9 @@ Contains space-separated values for both horizontal and vertical axes.
   }
   /** NavigationMenu.List attribute styles. */
   readonly 'NavigationMenu.List': {
-    /** Supplemental open hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental open hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-open`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/navigation-menu/list/NavigationMenuList.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/navigation-menu/list/NavigationMenuList.tsx
      */
     readonly '&[data-open]'?: true
   }
@@ -13270,14 +13525,14 @@ Contains space-separated values for both horizontal and vertical axes.
   }
   /** NavigationMenu.Root attribute styles. */
   readonly 'NavigationMenu.Root': {
-    /** Supplemental nested hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental nested hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-nested`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx
      */
     readonly '&[data-nested]'?: true
-    /** Supplemental open hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental open hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-open`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx
      */
     readonly '&[data-open]'?: true
   }
@@ -14033,29 +14288,29 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/popover#positioner
      */
     readonly '&[data-closed]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `focus`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
      */
     readonly '&[data-instant]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `focus`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
      */
     readonly '&[data-instant="click"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `focus`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
      */
     readonly '&[data-instant="dismiss"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `focus`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
      */
     readonly '&[data-instant="focus"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `click`, `dismiss`, `focus`, `trigger-change`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/popover/positioner/PopoverPositioner.tsx
      */
     readonly '&[data-instant="trigger-change"]'?: true
     /** Present when the popup is open.
@@ -14440,19 +14695,19 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/preview-card#positioner
      */
     readonly '&[data-closed]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `dismiss`, `focus`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
      */
     readonly '&[data-instant]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `dismiss`, `focus`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
      */
     readonly '&[data-instant="dismiss"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `dismiss`, `focus`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx
      */
     readonly '&[data-instant="focus"]'?: true
     /** Present when the preview card is open.
@@ -14825,9 +15080,9 @@ Contains space-separated values for both horizontal and vertical axes.
   }
   /** RadioGroup attribute styles. */
   readonly RadioGroup: {
-    /** Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dirty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly '&[data-dirty]'?: true
     /** Present when the radio group is disabled.
@@ -14835,39 +15090,39 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/radio-group#radio-group
      */
     readonly '&[data-disabled]'?: true
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly '&[data-filled]'?: true
-    /** Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-focused`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly '&[data-focused]'?: true
-    /** Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-invalid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly '&[data-invalid]'?: true
-    /** Supplemental readOnly hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental readOnly hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-readonly`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly '&[data-readonly]'?: true
-    /** Supplemental required hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental required hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-required`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly '&[data-required]'?: true
-    /** Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-touched`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly '&[data-touched]'?: true
-    /** Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-valid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/radio-group/RadioGroup.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/radio-group/RadioGroup.tsx
      */
     readonly '&[data-valid]'?: true
   }
@@ -15169,6 +15424,16 @@ Contains space-separated values for both horizontal and vertical axes.
      */
     readonly '&[data-starting-style]'?: true
   }
+  /** Select.Clear attribute styles. */
+  readonly 'Select.Clear': {
+    /** Present when the button is disabled.
+     * Attribute: `data-disabled`. Presence selector.
+     * @see https://base-ui.com/react/components/select#clear
+     */
+    readonly '&[data-disabled]'?: true
+  }
+  /** Select.Empty attribute styles. */
+  readonly 'Select.Empty': {}
   /** Select.Group attribute styles. */
   readonly 'Select.Group': {}
   /** Select.GroupLabel attribute styles. */
@@ -15180,6 +15445,15 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/select#icon
      */
     readonly '&[data-popup-open]'?: true
+  }
+  /** Select.Input attribute styles. */
+  readonly 'Select.Input': {
+    /** Present while the input shows its focus ring.
+Cleared when keyboard navigation highlights an item.
+     * Attribute: `data-highlighted`. Presence selector.
+     * @see https://base-ui.com/react/components/select#input
+     */
+    readonly '&[data-highlighted]'?: true
   }
   /** Select.Item attribute styles. */
   readonly 'Select.Item': {
@@ -15206,9 +15480,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/select#item-indicator
      */
     readonly '&[data-ending-style]'?: true
-    /** Supplemental selected hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Present when the select item is selected.
      * Attribute: `data-selected`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/item-indicator/SelectItemIndicator.tsx
+     * @see https://base-ui.com/react/components/select#item-indicator
      */
     readonly '&[data-selected]'?: true
     /** Present when the indicator begins animating in.
@@ -15221,39 +15495,39 @@ Contains space-separated values for both horizontal and vertical axes.
   readonly 'Select.ItemText': {}
   /** Select.Label attribute styles. */
   readonly 'Select.Label': {
-    /** Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dirty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly '&[data-dirty]'?: true
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly '&[data-disabled]'?: true
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly '&[data-filled]'?: true
-    /** Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-focused`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly '&[data-focused]'?: true
-    /** Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-invalid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly '&[data-invalid]'?: true
-    /** Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-touched`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly '&[data-touched]'?: true
-    /** Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-valid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/select/label/SelectLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/select/label/SelectLabel.tsx
      */
     readonly '&[data-valid]'?: true
   }
@@ -15291,6 +15565,21 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/select#popup
      */
     readonly '&[data-ending-style]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/select#popup
+     */
+    readonly '&[data-instant]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/select#popup
+     */
+    readonly '&[data-instant="click"]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/select#popup
+     */
+    readonly '&[data-instant="dismiss"]'?: true
     /** Present when the select is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/select#popup
@@ -15376,6 +15665,21 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/select#positioner
      */
     readonly '&[data-closed]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/select#positioner
+     */
+    readonly '&[data-instant]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/select#positioner
+     */
+    readonly '&[data-instant="click"]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `click`, `dismiss`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/select#positioner
+     */
+    readonly '&[data-instant="dismiss"]'?: true
     /** Present when the select popup is open.
      * Attribute: `data-open`. Presence selector.
      * @see https://base-ui.com/react/components/select#positioner
@@ -15701,9 +16005,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#control
      */
     readonly '&[data-dragging]'?: true
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/control/SliderControl.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/control/SliderControl.tsx
      */
     readonly '&[data-filled]'?: true
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -15759,9 +16063,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#indicator
      */
     readonly '&[data-dragging]'?: true
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/indicator/SliderIndicator.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/indicator/SliderIndicator.tsx
      */
     readonly '&[data-filled]'?: true
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -15802,59 +16106,59 @@ Contains space-separated values for both horizontal and vertical axes.
   }
   /** Slider.Label attribute styles. */
   readonly 'Slider.Label': {
-    /** Supplemental dirty hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dirty hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dirty`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly '&[data-dirty]'?: true
-    /** Supplemental disabled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental disabled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-disabled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly '&[data-disabled]'?: true
-    /** Supplemental dragging hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental dragging hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-dragging`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly '&[data-dragging]'?: true
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly '&[data-filled]'?: true
-    /** Supplemental focused hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental focused hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-focused`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly '&[data-focused]'?: true
-    /** Supplemental invalid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental invalid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-invalid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly '&[data-invalid]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly '&[data-orientation]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly '&[data-orientation="horizontal"]'?: true
-    /** Supplemental orientation hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental orientation hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-orientation`. Values: `horizontal`, `vertical`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly '&[data-orientation="vertical"]'?: true
-    /** Supplemental touched hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental touched hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-touched`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly '&[data-touched]'?: true
-    /** Supplemental valid hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental valid hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-valid`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/label/SliderLabel.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/label/SliderLabel.tsx
      */
     readonly '&[data-valid]'?: true
   }
@@ -15875,9 +16179,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#root
      */
     readonly '&[data-dragging]'?: true
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/root/SliderRoot.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/root/SliderRoot.tsx
      */
     readonly '&[data-filled]'?: true
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -15923,7 +16227,7 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#thumb
      */
     readonly '&[data-dirty]'?: true
-    /** Present when the slider is disabled.
+    /** Present when the thumb or the slider is disabled.
      * Attribute: `data-disabled`. Presence selector.
      * @see https://base-ui.com/react/components/slider#thumb
      */
@@ -15933,9 +16237,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#thumb
      */
     readonly '&[data-dragging]'?: true
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/thumb/SliderThumb.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/thumb/SliderThumb.tsx
      */
     readonly '&[data-filled]'?: true
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -15996,9 +16300,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#track
      */
     readonly '&[data-dragging]'?: true
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/track/SliderTrack.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/track/SliderTrack.tsx
      */
     readonly '&[data-filled]'?: true
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -16054,9 +16358,9 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/slider#value
      */
     readonly '&[data-dragging]'?: true
-    /** Supplemental filled hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental filled hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-filled`. Presence selector.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/slider/value/SliderValue.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/slider/value/SliderValue.tsx
      */
     readonly '&[data-filled]'?: true
     /** Present when the slider is focused (when wrapped in Field.Root).
@@ -16927,22 +17231,22 @@ Contains space-separated values for both horizontal and vertical axes.
      */
     readonly '&[data-closed]'?: true
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#arrow
      */
     readonly '&[data-instant]'?: true
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
-     * @see https://base-ui.com/react/components/tooltip#arrow
-     */
-    readonly '&[data-instant="delay"]'?: true
-    /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#arrow
      */
     readonly '&[data-instant="dismiss"]'?: true
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/tooltip#arrow
+     */
+    readonly '&[data-instant="delay"]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#arrow
      */
     readonly '&[data-instant="focus"]'?: true
@@ -17025,22 +17329,22 @@ Contains space-separated values for both horizontal and vertical axes.
      */
     readonly '&[data-ending-style]'?: true
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#popup
      */
     readonly '&[data-instant]'?: true
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
-     * @see https://base-ui.com/react/components/tooltip#popup
-     */
-    readonly '&[data-instant="delay"]'?: true
-    /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#popup
      */
     readonly '&[data-instant="dismiss"]'?: true
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/tooltip#popup
+     */
+    readonly '&[data-instant="delay"]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#popup
      */
     readonly '&[data-instant="focus"]'?: true
@@ -17124,29 +17428,29 @@ Contains space-separated values for both horizontal and vertical axes.
      * @see https://base-ui.com/react/components/tooltip#positioner
      */
     readonly '&[data-closed]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`, `tracking-cursor`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
      */
     readonly '&[data-instant]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`, `tracking-cursor`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
      */
     readonly '&[data-instant="delay"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`, `tracking-cursor`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
      */
     readonly '&[data-instant="dismiss"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`, `tracking-cursor`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
      */
     readonly '&[data-instant="focus"]'?: true
-    /** Supplemental instant hook emitted by Base UI 1.8.0, absent from its attribute declarations.
+    /** Supplemental instant hook emitted by Base UI 1.10.0, absent from its attribute declarations.
      * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`, `tracking-cursor`. A null upstream state omits the attribute.
-     * @see https://github.com/mui/base-ui/blob/v1.8.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
+     * @see https://github.com/mui/base-ui/blob/v1.10.0/packages/react/src/tooltip/positioner/TooltipPositioner.tsx
      */
     readonly '&[data-instant="tracking-cursor"]'?: true
     /** Present when the tooltip is open.
@@ -17281,22 +17585,22 @@ Contains space-separated values for both horizontal and vertical axes.
      */
     readonly '& > [data-current]'?: true
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#viewport
      */
     readonly '&[data-instant]'?: true
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
-     * @see https://base-ui.com/react/components/tooltip#viewport
-     */
-    readonly '&[data-instant="delay"]'?: true
-    /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#viewport
      */
     readonly '&[data-instant="dismiss"]'?: true
     /** Present if animations should be instant.
-     * Attribute: `data-instant`. Values: `delay`, `dismiss`, `focus`. A null upstream state omits the attribute.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
+     * @see https://base-ui.com/react/components/tooltip#viewport
+     */
+    readonly '&[data-instant="delay"]'?: true
+    /** Present if animations should be instant.
+     * Attribute: `data-instant`. Values: `dismiss`, `delay`, `focus`. A null upstream state omits the attribute.
      * @see https://base-ui.com/react/components/tooltip#viewport
      */
     readonly '&[data-instant="focus"]'?: true
@@ -18044,7 +18348,7 @@ declare module '@base-ui/react/menu' {
       readonly 'Menu.Portal'?: true
     }
   }
-  interface MenuRadioGroupProps {
+  interface MenuRadioGroupProps<Value = any> {
     /** Documented part and inherited contracts, absent at runtime. */
     readonly [part]?: {
       /** ContextMenu.RadioGroup identity hint. */
@@ -18078,6 +18382,34 @@ declare module '@base-ui/react/menu' {
       readonly 'ContextMenu.SubmenuTrigger'?: true
       /** Menu.SubmenuTrigger identity hint. */
       readonly 'Menu.SubmenuTrigger'?: true
+    }
+  }
+  interface MenuClearProps {
+    /** Documented part and inherited contracts, absent at runtime. */
+    readonly [part]?: {
+      /** Menu.Clear identity hint. */
+      readonly 'Menu.Clear'?: true
+    }
+  }
+  interface MenuEmptyProps {
+    /** Documented part and inherited contracts, absent at runtime. */
+    readonly [part]?: {
+      /** Menu.Empty identity hint. */
+      readonly 'Menu.Empty'?: true
+    }
+  }
+  interface MenuInputProps {
+    /** Documented part and inherited contracts, absent at runtime. */
+    readonly [part]?: {
+      /** Menu.Input identity hint. */
+      readonly 'Menu.Input'?: true
+    }
+  }
+  interface MenuListProps {
+    /** Documented part and inherited contracts, absent at runtime. */
+    readonly [part]?: {
+      /** Menu.List identity hint. */
+      readonly 'Menu.List'?: true
     }
   }
   interface MenuPositionerProps {
@@ -18576,6 +18908,20 @@ declare module '@base-ui/react/select' {
       readonly 'Select.Backdrop'?: true
     }
   }
+  interface SelectClearProps {
+    /** Documented part and inherited contracts, absent at runtime. */
+    readonly [part]?: {
+      /** Select.Clear identity hint. */
+      readonly 'Select.Clear'?: true
+    }
+  }
+  interface SelectEmptyProps {
+    /** Documented part and inherited contracts, absent at runtime. */
+    readonly [part]?: {
+      /** Select.Empty identity hint. */
+      readonly 'Select.Empty'?: true
+    }
+  }
   interface SelectGroupProps {
     /** Documented part and inherited contracts, absent at runtime. */
     readonly [part]?: {
@@ -18595,6 +18941,13 @@ declare module '@base-ui/react/select' {
     readonly [part]?: {
       /** Select.Icon identity hint. */
       readonly 'Select.Icon'?: true
+    }
+  }
+  interface SelectInputProps {
+    /** Documented part and inherited contracts, absent at runtime. */
+    readonly [part]?: {
+      /** Select.Input identity hint. */
+      readonly 'Select.Input'?: true
     }
   }
   interface SelectItemProps {

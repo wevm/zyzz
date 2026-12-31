@@ -3300,6 +3300,105 @@ namespace styles {
       ]
     `)
   })
+
+  test('large graphs compile each module as its own imports do', () => {
+    const count = 48
+    const modules: Record<string, string> = {
+      'pkg/base.ts': `import { style } from './theme.js'
+export const base = style({ color: 'brand', padding: '4px' })`,
+      'pkg/theme.ts': `import { Config, Vars } from 'zyzz'
+export const theme = Vars.define({ color: { brand: '#06c' } })
+export const { style } = Config.create({ vars: theme })`,
+    }
+
+    // Neighbors chain in reverse identity order, so graph order differs from identity order.
+    for (let index = 0; index < count; index++)
+      modules[`pkg/card${String(index).padStart(2, '0')}.ts`] =
+        `import { base } from './base.js'
+import { style } from './theme.js'
+${
+  index % 8 === 7
+    ? ''
+    : `import { card as next } from './card${String(index + 1).padStart(2, '0')}.js'
+`
+}export const card = style({
+  color: 'brand',
+  margin: '${index}px',
+  padding: '4px',
+  selectors: { [\`\${base}:hover &\`]: { color: 'red !custom' }${index % 8 === 7 ? '' : ', [`${next}:focus &`]: { top: 0 }'} },
+})`
+
+    const output = Graph.compile({ modules })
+    const alone = Object.keys(modules).filter((id) => {
+      const closure = new Set([id])
+
+      for (const module of closure)
+        for (const [, name] of modules[module]!.matchAll(/'\.\/(\w+)\.js'/g))
+          closure.add(`pkg/${name}.ts`)
+
+      const module = Graph.compile({
+        modules: Object.fromEntries(
+          [...closure].map((id) => [id, modules[id]!]),
+        ),
+      }).modules[id]!
+
+      return (
+        JSON.stringify(module) !== JSON.stringify(output.modules[id]) ||
+        module.map.sourcesContent?.[0] !== modules[id]
+      )
+    })
+
+    expect(alone).toMatchInlineSnapshot(`[]`)
+    expect(output.modules['pkg/card06.ts']!.css).toMatchInlineSnapshot(`
+      ".z-theme-theme{--z-color-brand:#06c;}
+      .z_BtO9hJ0{color:var(--z-color-brand,#06c);}
+      .z_BtO9hJ1{margin:6px;}
+      .z_BtO9hJ2{padding:4px;}
+      .z_BtO9hJ3{.z-style-EQ9PLa-base:hover &{color:red;}}
+      .z_BtO9hJ4{.z-style-htO11c-card:focus &{top:0;}}"
+    `)
+  })
+
+  test('large graphs report the first failure in graph order', () => {
+    const modules = Object.fromEntries(
+      Array.from({ length: 48 }, (_, index) => [
+        `pkg/card${String(index).padStart(2, '0')}.ts`,
+        `import { style } from 'zyzz'
+export const card = style({ color: ${index % 16 === 9 ? 'missing' : `'red'`}, padding: '${index}px' })`,
+      ]),
+    )
+
+    for (let attempt = 0; attempt < 8; attempt++)
+      expect(() =>
+        Graph.compile({ modules }),
+      ).toThrowErrorMatchingInlineSnapshot(
+        `[Source.ExtractError: pkg/card09.ts:64: Expected a literal string or number; expressions are not evaluated.]`,
+      )
+  })
+
+  test('source text may hold NUL characters', () => {
+    const source = `import { style } from 'zyzz'
+export const label = 'a\0b'
+export const card = style({ color: 'red' })`
+    const output = Graph.compile({
+      modules: {
+        'pkg/card.ts': source,
+        'pkg/next.ts': `export const next = 1`,
+      },
+    })
+    const module = output.modules['pkg/card.ts']!
+
+    // JSON text keeps the characters out of this file.
+    expect(JSON.stringify(module.code)).toMatchInlineSnapshot(
+      `""\\nimport { Props as __zyzzProps } from 'zyzz/runtime';\\n\\nexport const label = 'a\\u0000b'\\nexport const card = /*#__PURE__*/__zyzzProps.create({className:\\"z_LMAxOH0 z-style-LMAxOH-card\\"})""`,
+    )
+    expect(JSON.stringify(module.map.sourcesContent)).toMatchInlineSnapshot(
+      `"["import { style } from 'zyzz'\\nexport const label = 'a\\u0000b'\\nexport const card = style({ color: 'red' })"]"`,
+    )
+    expect(output.modules['pkg/next.ts']!.code).toMatchInlineSnapshot(
+      `"export const next = 1"`,
+    )
+  })
 })
 
 describe('create', () => {

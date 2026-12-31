@@ -7,12 +7,13 @@
 
 use std::borrow::Cow;
 use std::fmt::Write as _;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use indexmap::IndexMap;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 
-use crate::internal::{identity, literal};
+use crate::internal::{identity, literal, schedule};
 use crate::js;
 
 /// Inputs for [`create`]. A context retains declaration ordering and module ownership.
@@ -606,6 +607,8 @@ pub enum Visibility {
 struct Entry {
     name: Box<str>,
     owner: Box<str>,
+    /// Place of the owner's compilation in the naming order.
+    position: usize,
 }
 
 /// Shares unit names across the compilations of one graph.
@@ -623,6 +626,10 @@ impl Registry {
 
     /// Registers a name as introduced by an owner, as an earlier compilation in this table would.
     pub fn insert(&mut self, key: &str, name: &str, owner: &str) {
+        self.introduce(key, name, owner, 0);
+    }
+
+    fn introduce(&mut self, key: &str, name: &str, owner: &str, position: usize) {
         let entries = self.names.entry(key.into()).or_default();
 
         if let Err(index) = entries.binary_search_by(|entry| (*entry.owner).cmp(owner)) {
@@ -631,6 +638,7 @@ impl Registry {
                 Entry {
                     name: name.into(),
                     owner: owner.into(),
+                    position,
                 },
             );
         }
@@ -640,10 +648,12 @@ impl Registry {
     /// it. Of the visible owners, the first by identity names the body, so the choice depends on
     /// which owners are visible and not on the order other modules compiled in. A graph that
     /// merges several closures then names each module as the compile of its closure alone does.
-    fn borrow(&self, key: &str, visible: &Visibility) -> Option<&str> {
+    /// Compilations after `position` in the naming order may have run already and supply nothing.
+    fn borrow(&self, key: &str, visible: &Visibility, position: usize) -> Option<&str> {
         let entries = self.names.get(key)?;
+        let earlier = |entry: &&Entry| entry.position <= position;
         let entry = match visible {
-            Visibility::All => entries.first(),
+            Visibility::All => entries.iter().find(earlier),
             Visibility::Content { .. } => None,
             // Every module can introduce a common body, while most closures hold few modules.
             Visibility::Owners(owners) if owners.len() < entries.len() => owners
@@ -653,13 +663,13 @@ impl Registry {
                         .binary_search_by(|entry| (*entry.owner).cmp(owner))
                         .ok()?;
 
-                    Some((index, entries.get(index)?))
+                    Some((index, entries.get(index).filter(earlier)?))
                 })
                 .min_by_key(|(index, _)| *index)
                 .map(|(_, entry)| entry),
-            Visibility::Owners(owners) => {
-                entries.iter().find(|entry| owners.contains(&*entry.owner))
-            }
+            Visibility::Owners(owners) => entries
+                .iter()
+                .find(|entry| earlier(entry) && owners.contains(&*entry.owner)),
         };
 
         entry.map(|entry| &*entry.name)
@@ -674,7 +684,7 @@ impl Registry {
         }
 
         for (key, decision) in used {
-            let name = self.borrow(key, visible);
+            let name = self.borrow(key, visible, 0);
 
             if name.is_some() != decision.borrowed {
                 return false;
@@ -697,9 +707,142 @@ impl Registry {
         Units {
             owner: owner.into(),
             qualifier: qualifier.into(),
-            registry: self,
+            registry: Access::Owned(self),
             used: Used::default(),
             visible,
+        }
+    }
+}
+
+/// A registry that compilations running at once extend. Each finds exactly the names that the
+/// compilations before it in graph order introduced, as compilations in turn would. A graph names
+/// units by content or from the owners in a module's closure, never from every owner.
+#[derive(Debug)]
+pub struct Turns {
+    /// Whether the compilation at each position named all its units.
+    finished: Box<[AtomicBool]>,
+    /// Position of each owner.
+    positions: FxHashMap<Arc<str>, usize>,
+    registry: Mutex<Registry>,
+}
+
+impl Turns {
+    /// Creates an empty name table for compilations of these owners, in graph order.
+    pub fn new(order: &[Arc<str>]) -> Self {
+        Self {
+            finished: order.iter().map(|_| AtomicBool::new(false)).collect(),
+            positions: order
+                .iter()
+                .enumerate()
+                .map(|(position, owner)| (Arc::clone(owner), position))
+                .collect(),
+            registry: Mutex::default(),
+        }
+    }
+
+    /// Names units for the compilation at a position, like [`Registry::scope`]. Its first name
+    /// waits until every earlier compilation it can see finished naming.
+    pub fn scope(
+        &self,
+        position: usize,
+        owner: &str,
+        qualifier: &str,
+        visible: Visibility,
+    ) -> Units<'_> {
+        Units {
+            owner: owner.into(),
+            qualifier: qualifier.into(),
+            registry: Access::Turn(Turn {
+                passed: false,
+                position,
+                ready: false,
+                turns: self,
+            }),
+            used: Used::default(),
+            visible,
+        }
+    }
+
+    fn wait(&self, position: usize) {
+        if let Some(finished) = self.finished.get(position) {
+            schedule::wait(|| finished.load(Ordering::Acquire));
+        }
+    }
+}
+
+/// One compilation's place in the naming order.
+#[derive(Debug)]
+struct Turn<'a> {
+    passed: bool,
+    position: usize,
+    /// Whether the earlier compilations it can see finished.
+    ready: bool,
+    turns: &'a Turns,
+}
+
+impl Turn<'_> {
+    fn prepare(&mut self, visible: &Visibility) {
+        if std::mem::replace(&mut self.ready, true) {
+            return;
+        }
+
+        if let Visibility::Owners(owners) = visible {
+            owners
+                .iter()
+                .filter_map(|owner| self.turns.positions.get(owner).copied())
+                .filter(|position| *position < self.position)
+                .for_each(|position| self.turns.wait(position));
+        }
+    }
+
+    /// Lets later compilations read these names. One that failed passes too, so none waits for it.
+    fn pass(&mut self) {
+        if std::mem::replace(&mut self.passed, true) {
+            return;
+        }
+
+        if let Some(finished) = self.turns.finished.get(self.position) {
+            finished.store(true, Ordering::Release);
+        }
+    }
+}
+
+/// How a compilation reaches its registry.
+#[derive(Debug)]
+enum Access<'a> {
+    Owned(&'a mut Registry),
+    Turn(Turn<'a>),
+}
+
+impl Access<'_> {
+    fn borrow(&mut self, key: &str, visible: &Visibility) -> Option<String> {
+        if matches!(visible, Visibility::Content { .. }) {
+            return None;
+        }
+
+        match self {
+            Self::Owned(registry) => registry.borrow(key, visible, 0).map(str::to_owned),
+            Self::Turn(turn) => {
+                turn.prepare(visible);
+                turn.turns
+                    .registry
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .borrow(key, visible, turn.position)
+                    .map(str::to_owned)
+            }
+        }
+    }
+
+    fn insert(&mut self, key: &str, name: &str, owner: &str) {
+        match self {
+            Self::Owned(registry) => registry.insert(key, name, owner),
+            Self::Turn(turn) => turn
+                .turns
+                .registry
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .introduce(key, name, owner, turn.position),
         }
     }
 }
@@ -709,7 +852,7 @@ impl Registry {
 pub struct Units<'a> {
     owner: Box<str>,
     qualifier: Box<str>,
-    registry: &'a mut Registry,
+    registry: Access<'a>,
     used: Used,
     visible: Visibility,
 }
@@ -730,7 +873,7 @@ impl Units<'_> {
         // Every distinct body consumes a slot, so own names never depend on reuse.
         let index = self.used.len();
         let content = matches!(self.visible, Visibility::Content { .. });
-        let borrowed = self.registry.borrow(key, &self.visible).map(str::to_owned);
+        let borrowed = self.registry.borrow(key, &self.visible);
         let is_borrowed = borrowed.is_some();
         // The underscore keeps unit names apart from readable names and anonymous scopes.
         let name = borrowed.unwrap_or_else(|| {
@@ -780,6 +923,13 @@ impl Units<'_> {
         name
     }
 
+    /// Ends naming, so compilations that see these names can start while this one emits.
+    pub fn finish(&mut self) {
+        if let Access::Turn(turn) = &mut self.registry {
+            turn.pass();
+        }
+    }
+
     /// Whether the host sorts shared rules by property.
     pub fn sorted(&self) -> bool {
         matches!(self.visible, Visibility::Content { sorted: true })
@@ -793,5 +943,11 @@ impl Units<'_> {
     /// Hands over the chosen names, keyed by namespace and body, and whether each was reused.
     pub fn take(&mut self) -> Used {
         std::mem::take(&mut self.used)
+    }
+}
+
+impl Drop for Units<'_> {
+    fn drop(&mut self) {
+        self.finish();
     }
 }

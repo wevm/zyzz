@@ -14,6 +14,13 @@
 //! A [`Compiler`] snapshot may name a module or contract source as `0` when it is the text the
 //! previous decoded snapshot held, so unchanged sources cross the boundary once. A `0` the
 //! compiler cannot resolve answers `{"stale":true}`, and the host resends complete sources.
+//!
+//! JSON text never holds a raw NUL, so a graph's texts can cross without escaping. An input that
+//! continues after a NUL holds NUL-separated module sources, and each `1` in `modules` names the
+//! next one. Its result then continues after a NUL as well: every web module without a `code`
+//! field is followed there by its code, CSS, CSS map, module map, and, outside lean graphs, its
+//! records. Its maps write `0` for the module's own source, which the host holds. A module whose
+//! text contains a NUL stays in the JSON on either side.
 
 use std::fmt::Write as _;
 use std::sync::Arc;
@@ -28,6 +35,7 @@ use crate::compiler::internal::{syntax, themes};
 use crate::compiler::{native, source, transform};
 use crate::data::Data;
 use crate::error::{Error, Result};
+use crate::internal::schedule::Executor;
 use crate::internal::theme::Definition;
 use crate::internal::token::{Composition, CssOutput};
 use crate::js::{self, Record};
@@ -50,12 +58,21 @@ fn malformed(message: &str) -> Error {
     Error::Message(format!("Malformed graph input: {message}"))
 }
 
+/// Separates an operation's JSON from the texts after its first NUL.
+fn split(input: &str) -> (&str, Option<&str>) {
+    match input.split_once('\0') {
+        Some((json, texts)) => (json, Some(texts)),
+        None => (input, None),
+    }
+}
+
 /// Decodes a record of source text. An entry of `0` names the `previous` text of its key, and
-/// one that `previous` lacks sets `stale`.
-fn strings(
+/// one that `previous` lacks sets `stale`. An entry of `1` takes the next of `texts`.
+fn strings<'t>(
     value: Option<&Value>,
     field: &str,
     previous: Option<&Map<Arc<str>>>,
+    mut texts: impl Iterator<Item = &'t str>,
     stale: &mut bool,
 ) -> Result<Option<Map<Arc<str>>>> {
     match value {
@@ -67,16 +84,25 @@ fn strings(
                     return Ok((Arc::from(key.as_str()), Arc::from(value)));
                 }
 
-                if value.as_u64() != Some(0) {
-                    return Err(malformed(field));
-                }
+                let text = match value.as_u64() {
+                    Some(0) => previous
+                        .and_then(|previous| previous.get(key.as_str()))
+                        .cloned(),
+                    Some(1) => {
+                        let text = texts.next().ok_or_else(|| malformed(field))?;
 
-                if let Some(text) = previous.and_then(|previous| previous.get(key.as_str())) {
-                    Ok((Arc::from(key.as_str()), Arc::clone(text)))
-                } else {
-                    *stale = true;
-                    Ok((Arc::from(key.as_str()), Arc::from("")))
-                }
+                        Some(Arc::from(text))
+                    }
+                    _ => return Err(malformed(field)),
+                };
+
+                Ok((
+                    Arc::from(key.as_str()),
+                    text.unwrap_or_else(|| {
+                        *stale = true;
+                        Arc::from("")
+                    }),
+                ))
             })
             .collect::<Result<_>>()
             .map(Some),
@@ -152,14 +178,14 @@ fn native_options(
     ))
 }
 
-/// Decodes graph options from their JSON form.
+/// Decodes graph options from their JSON form and the module `texts` that follow it.
 ///
 /// # Errors
 ///
 /// Returns a plain error for malformed input.
-pub fn options(input: &Value) -> Result<graph::Options> {
+pub fn options(input: &Value, texts: Option<&str>) -> Result<graph::Options> {
     let mut stale = false;
-    let (options, _) = decode(input, None, None, &mut stale)?;
+    let (options, _) = decode(input, texts, None, None, &mut stale)?;
 
     if stale {
         return Err(malformed("sources"));
@@ -172,6 +198,7 @@ pub fn options(input: &Value) -> Result<graph::Options> {
 /// resolving `0` sources from `sources`.
 fn decode(
     input: &Value,
+    texts: Option<&str>,
     previous: Option<&Vars>,
     sources: Option<&Sources>,
     stale: &mut bool,
@@ -227,6 +254,29 @@ fn decode(
         }
         Some(_) => return Err(malformed("native")),
     };
+    let modules = strings(
+        field("modules"),
+        "modules",
+        sources.map(|sources| &sources.modules),
+        texts.into_iter().flat_map(|texts| texts.split('\0')),
+        stale,
+    )?
+    .unwrap_or_default();
+    // An edit names only the modules whose text changed since the last snapshot.
+    let modules = if field("edit").and_then(Value::as_bool) == Some(true) {
+        let mut snapshot = sources.map_or_else(
+            || {
+                *stale = true;
+                Map::default()
+            },
+            |sources| sources.modules.clone(),
+        );
+
+        snapshot.extend(modules);
+        snapshot
+    } else {
+        modules
+    };
     let options = graph::Options {
         complete: matches!(
             field("complete"),
@@ -238,6 +288,7 @@ fn decode(
             field("contracts"),
             "contracts",
             sources.and_then(|sources| sources.contracts.as_ref()),
+            std::iter::empty(),
             stale,
         )?,
         css_output: css_output.flatten(),
@@ -245,23 +296,22 @@ fn decode(
             .and_then(Value::as_bool)
             .unwrap_or_default(),
         entry: text(field("entry")),
+        executor: None,
         imports,
         invalid_css_output: css_output == Some(None),
         lean: field("lean").and_then(Value::as_bool).unwrap_or_default(),
-        modules: strings(
-            field("modules"),
-            "modules",
-            sources.map(|sources| &sources.modules),
-            stale,
-        )?
-        .unwrap_or_default(),
+        modules,
         native,
+        placeholders: texts.is_some(),
         references: field("references")
             .and_then(Value::as_bool)
             .unwrap_or_default(),
         reset: text(field("reset")),
         shared,
         sorted: field("complete").and_then(Value::as_str) == Some("sorted"),
+        unmapped: field("unmapped")
+            .and_then(Value::as_bool)
+            .unwrap_or_default(),
     };
 
     Ok((options, vars))
@@ -346,7 +396,7 @@ pub fn write_module(
                 .iter()
                 .flatten()
                 .flatten()
-                .filter(|content| placeholder != Some(content.as_str()))
+                .filter(|content| placeholder != Some(&***content))
                 .map(|content| content.len() + content.len() / 8)
                 .sum::<usize>()
             + module
@@ -387,53 +437,8 @@ pub fn write_module(
         write_rules(output, module, records);
     }
 
-    if let Some(resources) = module.shared.as_ref().filter(|_| records != Records::Graph) {
-        output.push_str(",\"shared\":[");
-
-        for (index, resource) in resources.iter().enumerate() {
-            if index > 0 {
-                output.push(',');
-            }
-
-            output.push_str("{\"css\":");
-            js::write_string(output, &resource.css);
-            output.push_str(",\"id\":");
-            js::write_string(output, &resource.id);
-
-            if let Some(rules) = &resource.rules {
-                output.push_str(",\"rules\":[");
-
-                for (index, rule) in rules.iter().enumerate() {
-                    if index > 0 {
-                        output.push(',');
-                    }
-
-                    output.push_str("{\"conditions\":[");
-
-                    for (index, condition) in rule.conditions.iter().enumerate() {
-                        if index > 0 {
-                            output.push(',');
-                        }
-
-                        js::write_string(output, condition);
-                    }
-
-                    output.push_str("],\"property\":");
-                    js::write_string(output, &rule.property);
-                    output.push_str(",\"selector\":");
-                    js::write_string(output, &rule.selector);
-                    output.push_str(",\"value\":");
-                    js::write_string(output, &rule.value);
-                    output.push('}');
-                }
-
-                output.push(']');
-            }
-
-            output.push('}');
-        }
-
-        output.push(']');
+    if records != Records::Graph {
+        write_resources(output, module);
     }
 
     if !deferred {
@@ -441,40 +446,111 @@ pub fn write_module(
         write_units(output, module);
     }
 
-    output.push_str(",\"vars\":");
-    write_record(
-        output,
-        module
-            .vars
-            .iter()
-            .map(|(name, value)| (&**name, value.as_str())),
-    );
+    output.push(',');
+    write_vars(output, module);
     output.push('}');
 
     if deferred {
-        output.push_str("\0{");
-        write_classes(output, module);
-        output.push(',');
-        write_rules(output, module, records);
-        output.push(',');
-        write_units(output, module);
+        output.push('\0');
+        write_records(output, module, records);
+    }
+}
+
+/// Appends the token resources delivered beside one module, when it has any.
+fn write_resources(output: &mut String, module: &transform::Output) {
+    let Some(resources) = &module.shared else {
+        return;
+    };
+
+    output.push_str(",\"shared\":[");
+
+    for (index, resource) in resources.iter().enumerate() {
+        if index > 0 {
+            output.push(',');
+        }
+
+        output.push_str("{\"css\":");
+        js::write_string(output, &resource.css);
+        output.push_str(",\"id\":");
+        js::write_string(output, &resource.id);
+
+        if let Some(rules) = &resource.rules {
+            output.push_str(",\"rules\":[");
+
+            for (index, rule) in rules.iter().enumerate() {
+                if index > 0 {
+                    output.push(',');
+                }
+
+                output.push_str("{\"conditions\":[");
+
+                for (index, condition) in rule.conditions.iter().enumerate() {
+                    if index > 0 {
+                        output.push(',');
+                    }
+
+                    js::write_string(output, condition);
+                }
+
+                output.push_str("],\"property\":");
+                js::write_string(output, &rule.property);
+                output.push_str(",\"selector\":");
+                js::write_string(output, &rule.selector);
+                output.push_str(",\"value\":");
+                js::write_string(output, &rule.value);
+                output.push('}');
+            }
+
+            output.push(']');
+        }
+
         output.push('}');
     }
+
+    output.push(']');
 }
 
 /// Appends one module's code, stylesheet, maps, and scope classes, without the records only
 /// contract publishers and per-module token hosts read.
-fn write_lean_module(output: &mut String, module: &transform::Output) {
+fn write_lean_module(output: &mut String, module: &transform::Output, placeholder: Option<&str>) {
     output.reserve(module.code.len() * 9 / 8 + module.css.len() * 2 + module.map.len() + 1024);
     output.push_str("{\"code\":");
     js::write_string(output, &module.code);
     output.push_str(",\"css\":");
     js::write_string(output, &module.css);
     output.push_str(",\"cssMap\":");
-    module.css_map.write_json(output, None);
+    module.css_map.write_json(output, placeholder);
     output.push_str(",\"map\":");
     output.push_str(&module.map);
-    output.push_str(",\"vars\":");
+    output.push(',');
+    write_vars(output, module);
+    output.push('}');
+}
+
+/// Appends the texts of one module whose JSON holds only its remaining fields, each after a NUL.
+fn write_texts(
+    output: &mut String,
+    module: &transform::Output,
+    placeholder: Option<&str>,
+    records: Records,
+) {
+    output.push('\0');
+    output.push_str(&module.code);
+    output.push('\0');
+    output.push_str(&module.css);
+    output.push('\0');
+    module.css_map.write_json(output, placeholder);
+    output.push('\0');
+    output.push_str(&module.map);
+
+    if records != Records::Lean {
+        output.push('\0');
+        write_records(output, module, records);
+    }
+}
+
+fn write_vars(output: &mut String, module: &transform::Output) {
+    output.push_str("\"vars\":");
     write_record(
         output,
         module
@@ -482,6 +558,16 @@ fn write_lean_module(output: &mut String, module: &transform::Output) {
             .iter()
             .map(|(name, value)| (&**name, value.as_str())),
     );
+}
+
+/// Appends the class, rule, and unit records hosts decode only when read.
+fn write_records(output: &mut String, module: &transform::Output, records: Records) {
+    output.push('{');
+    write_classes(output, module);
+    output.push(',');
+    write_rules(output, module, records);
+    output.push(',');
+    write_units(output, module);
     output.push('}');
 }
 
@@ -566,63 +652,120 @@ pub fn write_native_module(output: &mut String, module: &native::Output) {
     output.push('}');
 }
 
-/// Serializes a graph result. Modules whose output is the value `written` holds for their
-/// identity become `0`, and web modules carry the given `records`.
-pub fn write_output(
-    result: &Output,
-    written: Option<&FxHashMap<Arc<str>, Compiled>>,
+/// How a graph result crosses to its host.
+struct Write<'a> {
+    /// The result the host holds from the previous snapshot. Over the same modules, only what
+    /// changed crosses, with `"edit":true`.
+    previous: Option<&'a Output>,
+    /// Adds `"prune":true`, so hosts drop every module the result leaves out.
+    prune: bool,
+    /// The records web modules carry.
     records: Records,
-) -> String {
-    let mut output = String::from("{\"contracts\":");
+    /// Module sources of a host that holds them, whose modules' texts follow the JSON.
+    sources: Option<&'a Map<Arc<str>>>,
+    /// The last output written for each identity, which serializes as `0` while unchanged.
+    written: Option<&'a FxHashMap<Arc<str>, Compiled>>,
+}
 
-    write_record(
-        &mut output,
-        result
-            .contracts
-            .iter()
-            .map(|(id, contract)| (&**id, contract.as_str())),
-    );
-    output.push_str(",\"dependencies\":");
-    js::write_object(
-        &mut output,
-        result
-            .dependencies
-            .iter()
-            .map(|(id, targets)| (&**id, targets)),
-        |output, targets| {
-            output.push('[');
+/// Serializes a graph result.
+fn write_output(result: &Output, options: &Write<'_>) -> String {
+    let Write {
+        previous,
+        prune,
+        records,
+        sources,
+        written,
+    } = *options;
+    let same = |id: &str, module: &Compiled| {
+        written
+            .and_then(|written| written.get(id))
+            .is_some_and(|written| written.same(module))
+    };
+    let separate = |module: &transform::Output| {
+        sources.is_some()
+            && memchr::memchr(0, module.code.as_bytes()).is_none()
+            && memchr::memchr(0, module.css.as_bytes()).is_none()
+    };
+    let source = |id: &str| {
+        sources
+            .and_then(|sources| sources.get(id))
+            .map(|source| &**source)
+    };
+    let mut texts: Vec<(&str, &transform::Output)> = Vec::new();
+    let mut output = String::from("{");
+    let previous = previous.filter(|previous| previous.modules.keys().eq(result.modules.keys()));
 
-            for (index, target) in targets.iter().enumerate() {
-                if index > 0 {
-                    output.push(',');
+    if previous.is_some() {
+        output.push_str("\"edit\":true,");
+    }
+
+    if previous.is_none_or(|previous| previous.contracts.iter().ne(result.contracts.iter())) {
+        output.push_str("\"contracts\":");
+        write_record(
+            &mut output,
+            result
+                .contracts
+                .iter()
+                .map(|(id, contract)| (&**id, contract.as_str())),
+        );
+        output.push(',');
+    }
+
+    if previous.is_none_or(|previous| previous.dependencies.iter().ne(result.dependencies.iter())) {
+        output.push_str("\"dependencies\":");
+        js::write_object(
+            &mut output,
+            result
+                .dependencies
+                .iter()
+                .map(|(id, targets)| (&**id, targets)),
+            |output, targets| {
+                output.push('[');
+
+                for (index, target) in targets.iter().enumerate() {
+                    if index > 0 {
+                        output.push(',');
+                    }
+
+                    js::write_string(output, target);
                 }
 
-                js::write_string(output, target);
-            }
+                output.push(']');
+            },
+        );
+        output.push(',');
+    }
 
-            output.push(']');
-        },
-    );
-    output.push_str(",\"modules\":");
+    output.push_str("\"modules\":");
     js::write_object(
         &mut output,
         result
             .modules
             .iter()
+            .filter(|(id, module)| {
+                previous
+                    .and_then(|previous| previous.modules.get(*id))
+                    .is_none_or(|previous| !previous.same(module))
+            })
             .map(|(id, module)| (&**id, (id, module))),
-        |output, (id, module)| {
-            let same = written
-                .and_then(|written| written.get(&**id))
-                .is_some_and(|written| written.same(module));
+        |output, (id, module)| match module {
+            _ if same(id, module) => output.push('0'),
+            Compiled::Native(module) => write_native_module(output, module),
+            Compiled::Web(module) if separate(module) => {
+                output.push('{');
+                write_vars(output, module);
 
-            match module {
-                _ if same => output.push('0'),
-                Compiled::Native(module) => write_native_module(output, module),
-                Compiled::Web(module) if records == Records::Lean => {
-                    write_lean_module(output, module);
+                if records == Records::Complete {
+                    write_resources(output, module);
                 }
-                Compiled::Web(module) => write_module(output, module, None, false, records),
+
+                output.push('}');
+                texts.push((id, module));
             }
+            Compiled::Web(module) if records == Records::Lean => {
+                write_lean_module(output, module, source(id));
+            }
+            Compiled::Web(module) => write_module(output, module, source(id), false, records),
         },
     );
 
@@ -651,22 +794,62 @@ pub fn write_output(
         output.push('}');
     }
 
+    if prune {
+        output.push_str(",\"prune\":true");
+    }
+
     output.push('}');
+
+    if sources.is_some() {
+        output.reserve(
+            texts
+                .iter()
+                .map(|(_, module)| {
+                    module.code.len()
+                        + module.css.len()
+                        + module.css_map.mappings.len()
+                        + module
+                            .css_map
+                            .names
+                            .iter()
+                            .map(|name| name.len() + 3)
+                            .sum::<usize>()
+                        + module.map.len()
+                        + 256
+                })
+                .sum(),
+        );
+
+        for (id, module) in texts {
+            write_texts(&mut output, module, source(id), records);
+        }
+    }
+
     output
 }
 
-/// Compiles a snapshot without retained state.
+/// Compiles a snapshot without retained state, running independent work through `executor`.
 ///
 /// # Errors
 ///
 /// Returns the graph's compilation errors and malformed input.
-pub fn compile(input: &Value) -> Result<String> {
-    let options = options(input)?;
+pub fn compile(input: &str, executor: Option<Executor>) -> Result<String> {
+    let (json, texts) = split(input);
+    let input = serde_json::from_str(json).map_err(|error| Error::Message(error.to_string()))?;
+    let options = graph::Options {
+        executor,
+        ..options(&input, texts)?
+    };
 
     Ok(write_output(
         &*graph::compile(&options)?,
-        None,
-        records(&options),
+        &Write {
+            previous: None,
+            prune: false,
+            records: records(&options),
+            sources: texts.map(|_| &options.modules),
+            written: None,
+        },
     ))
 }
 
@@ -687,6 +870,8 @@ const WRITTEN: usize = 256;
 /// An incremental graph compiler with the result of its previous snapshot.
 #[derive(Default)]
 pub struct Compiler {
+    /// Runs independent work of a graph without cached modules.
+    executor: Option<Executor>,
     graph: Graph,
     /// The snapshot text that produced `previous`. The graph is deterministic, so the same text
     /// answers before decoding.
@@ -705,23 +890,34 @@ pub struct Compiler {
 }
 
 impl Compiler {
+    /// Creates a compiler that runs independent work through `executor`.
+    pub fn new(executor: Option<Executor>) -> Self {
+        Self {
+            executor,
+            ..Self::default()
+        }
+    }
+
     /// Compiles a snapshot of JSON graph options. A result identical to the previous one
     /// serializes as `{"same":true}`, and failures as an error result.
     ///
-    /// A module whose output was the last one written for its identity serializes as `0`. Past
-    /// [`WRITTEN`] identities, the result carries `"prune":true` and only its own modules stay
-    /// written, so hosts drop the other decoded modules.
+    /// A result over the previous one's modules leaves out what did not change and carries
+    /// `"edit":true`. In others, a module whose output was the last one written for its identity
+    /// serializes as `0`. Past [`WRITTEN`] identities, the result carries `"prune":true` and only
+    /// its own modules stay written, so hosts drop the other decoded modules.
     pub fn compile(&mut self, input: &str) -> String {
         if self.previous.is_some() && self.input.as_deref() == Some(input) {
             return "{\"same\":true}".to_owned();
         }
 
         let mut stale = false;
-        let result = serde_json::from_str::<Value>(input)
+        let (json, texts) = split(input);
+        let result = serde_json::from_str::<Value>(json)
             .map_err(|error| Error::Message(error.to_string()))
             .and_then(|input| {
                 decode(
                     &input,
+                    texts,
                     self.vars.as_ref(),
                     self.sources.as_ref(),
                     &mut stale,
@@ -731,6 +927,11 @@ impl Compiler {
                 if stale {
                     return Err(Error::Message(String::new()));
                 }
+
+                let options = graph::Options {
+                    executor: self.executor,
+                    ..options
+                };
 
                 self.sources = Some(Sources {
                     contracts: options.contracts.clone(),
@@ -746,11 +947,13 @@ impl Compiler {
         match result {
             Ok((result, records)) => {
                 // Hosts decode modules with different records differently, so none reuses another.
-                if records != self.records {
+                let held = if records == self.records {
+                    self.previous.clone()
+                } else {
                     self.records = records;
                     self.written.clear();
-                }
-
+                    None
+                };
                 let same = self
                     .previous
                     .as_ref()
@@ -762,17 +965,33 @@ impl Compiler {
                     return "{\"same\":true}".to_owned();
                 }
 
-                let mut written = write_output(&result, Some(&self.written), records);
+                let added = result
+                    .modules
+                    .keys()
+                    .filter(|id| !self.written.contains_key(&**id))
+                    .count();
+                let identities = self.written.len() + added;
+                let prune = identities > WRITTEN && identities > result.modules.len();
+                let written = write_output(
+                    &result,
+                    &Write {
+                        previous: held.as_deref(),
+                        prune,
+                        records,
+                        sources: texts
+                            .and(self.sources.as_ref())
+                            .map(|sources| &sources.modules),
+                        written: Some(&self.written),
+                    },
+                );
 
                 for (id, module) in &result.modules {
                     self.written.insert(Arc::clone(id), module.clone());
                 }
 
-                if self.written.len() > WRITTEN {
+                if prune {
                     self.written
                         .retain(|id, _| result.modules.contains_key(&**id));
-                    written.pop();
-                    written.push_str(",\"prune\":true}");
                 }
 
                 self.previous = Some(result);
@@ -927,13 +1146,14 @@ pub fn transform(input: &Value, separate: Option<&str>) -> Result<String> {
     let module_id = field("moduleId")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    let source = separate
+    let source: Arc<str> = separate
         .or_else(|| field("source").and_then(Value::as_str))
-        .unwrap_or_default();
+        .unwrap_or_default()
+        .into();
     let compiler = field("compiler").and_then(Value::as_bool);
-    let options = options(input)?;
+    let options = options(input, None)?;
     let allocator = oxc_allocator::Allocator::default();
-    let parsed = crate::compiler::internal::syntax::parse(&allocator, source, module_id);
+    let parsed = crate::compiler::internal::syntax::parse(&allocator, &source, module_id);
     let extracted = crate::compiler::source::extract(
         &allocator,
         &crate::compiler::source::Options {
@@ -941,7 +1161,7 @@ pub fn transform(input: &Value, separate: Option<&str>) -> Result<String> {
             context: None,
             module_id,
             parsed: Some(&parsed),
-            source,
+            source: &source,
             target: crate::compiler::source::Target::Web,
         },
     )?;
@@ -960,8 +1180,9 @@ pub fn transform(input: &Value, separate: Option<&str>) -> Result<String> {
             schemes: field("schemes").and_then(Value::as_bool),
             settled: None,
             shared: options.shared,
-            source,
+            source: &source,
             style_classes: None,
+            unmapped: false,
             wrappers: None,
         },
         &extracted,

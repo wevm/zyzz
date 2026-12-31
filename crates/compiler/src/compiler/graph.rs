@@ -7,7 +7,9 @@
 //! must change is extracted again, which yields the same result for the same inputs.
 
 use std::cell::OnceCell;
-use std::sync::Arc;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
 use oxc_allocator::{Allocator, CloneIn};
@@ -31,9 +33,10 @@ use crate::compiler::internal::{
 };
 use crate::compiler::native;
 use crate::compiler::source::{self, Code, Diagnostic, ExtractError, Extracted, Target};
-use crate::compiler::transform::{self, Owners};
+use crate::compiler::transform::{self, Owners, Settled};
 use crate::data::Data;
 use crate::error::{Error, Result};
+use crate::internal::schedule::{self, CONCURRENT, Executor, Handoff};
 use crate::internal::theme::Definition;
 use crate::internal::token::{Composition, CssOutput, Reference};
 use crate::internal::{identity, variable_sets};
@@ -42,7 +45,7 @@ use crate::react_native::internal::scalar;
 use crate::react_native::style_sheet;
 use crate::style::{self, NamedStyle};
 use crate::web::css;
-use crate::web::internal::class_name::{Registry, Visibility};
+use crate::web::internal::class_name::{Registry, Turns, Units, Visibility};
 use crate::web::internal::contributions::{Definition as Contribution, Kind as ContributionKind};
 use crate::web::internal::namespace;
 use crate::web::internal::themes::{self as theme_rules, Rule as ThemeRule, Scope, Shared, Themes};
@@ -59,7 +62,7 @@ type Components = Map<Vec<(Arc<str>, Arc<str>)>>;
 type FoldOrder = (Vec<Arc<str>>, Components, FxHashSet<Arc<str>>);
 
 /// The local names of one value import declaration, with its target's index among the source
-/// modules. `None` marks a packed library or `zyzz` entrypoint, which never imports sources.
+/// modules. `None` marks a packed library or a [`leaf`], which never imports sources.
 type ImportTarget = (Vec<Arc<str>>, Option<usize>);
 
 /// Inputs of one graph compilation.
@@ -84,6 +87,9 @@ pub struct Options {
     pub development: bool,
     /// Host entrypoint that emits owned stylesheet effects without packed contracts.
     pub entry: Option<Arc<str>>,
+    /// Runs the modules of a graph without cached work at once. `None` compiles them in turn,
+    /// with the same result.
+    pub executor: Option<Executor>,
     /// Host-resolved static imports keyed by module identity and specifier. `None` targets are
     /// externals. Omit for closed relative-graph resolution.
     pub imports: Option<Map<Map<Option<Arc<str>>>>>,
@@ -97,6 +103,8 @@ pub struct Options {
     pub modules: Map<Arc<str>>,
     /// Native output context. `None` compiles web modules and CSS.
     pub native: Option<NativeOptions>,
+    /// Writes `0` for each web module's own source in its map, for hosts that hold the sources.
+    pub placeholders: bool,
     /// Every module that may interpolate a style definition into a selector is in the graph,
     /// and no consumer outside it reads published contracts. Production class lists then carry
     /// only the identity classes those selectors reference.
@@ -109,6 +117,8 @@ pub struct Options {
     /// sorted stylesheet keeps in order take a rule each. Module stylesheets then have no maps,
     /// since sorting moves every rule.
     pub sorted: bool,
+    /// Leaves web module maps empty, for hosts that read none.
+    pub unmapped: bool,
 }
 
 /// The native target of a graph: every `Native.compile` option except the module identity and
@@ -334,6 +344,14 @@ impl Module {
             .flat_map(|call| call.inputs.iter())
             .chain(&self.imported)
     }
+
+    /// Identities and names of the definitions whose class lists other modules read.
+    fn published(&self) -> impl Iterator<Item = (&Arc<str>, &Arc<str>)> {
+        self.calls
+            .iter()
+            .filter(|call| !call.composition && !call.runtime_composition && !call.composition_case)
+            .filter_map(|call| Some((call.identity.as_ref()?, &call.name)))
+    }
 }
 
 /// A dependency a cached extraction read, compared by identity.
@@ -356,18 +374,248 @@ struct Extraction {
 
 #[derive(Clone)]
 struct Transformed {
-    classes: Vec<(Arc<str>, Option<Arc<str>>)>,
-    /// The wrapper folds of each import the transform read, by specifier.
-    components: Vec<(Arc<str>, Option<Arc<wrappers::Exports>>)>,
     extracted: Arc<Module>,
     /// The identity classes of this module's calls that selectors reference, when known.
     markers: Option<Box<[Arc<str>]>>,
     output: Arc<transform::Output>,
     owners: Arc<[(Arc<str>, usize)]>,
+    /// What the transform read from other modules.
+    reads: Reads,
     schemes: bool,
-    /// The settled import names the transform read.
-    settled: Option<FxHashSet<Arc<str>>>,
+    /// The evaluation order the transform read.
+    settled: Option<Settled>,
     themes: Record<Arc<Definition>>,
+}
+
+/// What one module's transform reads from the modules ordered before it.
+#[derive(Clone, PartialEq)]
+struct Reads {
+    /// The class list each input style identity had.
+    classes: Vec<(Arc<str>, Option<Arc<str>>)>,
+    /// The wrapper folds of each component import, by specifier.
+    components: Vec<(Arc<str>, Option<Arc<wrappers::Exports>>)>,
+}
+
+/// What one module's transform publishes to the modules ordered after it.
+#[derive(Default)]
+struct Published {
+    /// The class list of each style identity the module defines, `None` where it emits none.
+    classes: Vec<(Arc<str>, Option<Arc<str>>)>,
+    /// Folds of its exported wrapper components.
+    folds: Option<Arc<wrappers::Exports>>,
+}
+
+/// What one module's transform read and its output, or the first failure in it.
+type Done = Result<(Reads, Arc<transform::Output>)>;
+
+/// The inputs that the module transforms of one graph share, and what each published.
+struct Transforms<'s> {
+    /// Class lists of packed library styles.
+    base: &'s FxHashMap<Arc<str>, Arc<str>>,
+    components: &'s Components,
+    options: &'s Options,
+    order: &'s [Arc<str>],
+    owners: &'s Owners,
+    /// Positions of module identities in `order`, when any module reads component folds.
+    positions: FxHashMap<&'s str, usize>,
+    /// What the module at each position published.
+    published: Box<[OnceLock<Published>]>,
+    /// Positions of the modules that define each style identity another module reads.
+    publishers: FxHashMap<Arc<str>, Vec<usize>>,
+    referenced: Option<&'s FxHashSet<Arc<str>>>,
+    rewrite: bool,
+    schemes: bool,
+    settled: &'s Map<Settled>,
+    themes: &'s Record<Arc<Definition>>,
+}
+
+impl Transforms<'_> {
+    /// What the module at an earlier position published, once its transform ends.
+    fn published(&self, position: usize) -> Option<&Published> {
+        let cell = self.published.get(position)?;
+
+        schedule::wait(|| cell.get().is_some());
+        cell.get()
+    }
+
+    /// Reads what earlier modules published. Later modules supply nothing, whether or not their
+    /// transforms already ran.
+    fn read(&self, position: usize, module_id: &Arc<str>, module: &Module) -> Reads {
+        let mut classes: Vec<(Arc<str>, Option<Arc<str>>)> = Vec::new();
+
+        for name in module.inputs() {
+            if classes.iter().any(|(existing, _)| existing == name) {
+                continue;
+            }
+
+            let class = self
+                .publishers
+                .get(name)
+                .and_then(|positions| positions.iter().rev().find(|other| **other < position))
+                .and_then(|other| self.published(*other))
+                .and_then(|published| {
+                    published
+                        .classes
+                        .iter()
+                        .rev()
+                        .find(|(identity, _)| identity == name)
+                })
+                .map_or_else(|| self.base.get(name).cloned(), |(_, class)| class.clone());
+
+            classes.push((Arc::clone(name), class));
+        }
+
+        let components = self
+            .components
+            .get(module_id)
+            .iter()
+            .flat_map(|edges| edges.iter())
+            .map(|(specifier, target)| {
+                let folds = self
+                    .positions
+                    .get(&**target)
+                    .filter(|other| **other < position)
+                    .and_then(|other| self.published(*other))
+                    .and_then(|published| published.folds.clone());
+
+                (Arc::clone(specifier), folds)
+            })
+            .collect();
+
+        Reads {
+            classes,
+            components,
+        }
+    }
+
+    fn compile<'a>(
+        &self,
+        module_id: &Arc<str>,
+        reads: &Reads,
+        mut extracted: Box<Extracted<'a>>,
+        parsed: &Parsed<'a>,
+        units: &mut Units<'_>,
+    ) -> Result<transform::Output> {
+        let options = self.options;
+        let Some(source) = options.modules.get(module_id) else {
+            return Err(Error::Message(format!("Missing module {module_id}.")));
+        };
+        let imported: wrappers::Imports = reads
+            .components
+            .iter()
+            .filter_map(|(specifier, folds)| {
+                Some((Arc::clone(specifier), Arc::clone(folds.as_ref()?)))
+            })
+            .collect();
+        let style_classes: FxHashMap<Arc<str>, Arc<str>> = reads
+            .classes
+            .iter()
+            .filter_map(|(name, class)| Some((Arc::clone(name), Arc::clone(class.as_ref()?))))
+            .collect();
+
+        extracted.vars = self.themes.clone();
+        extracted.contributions = Vec::new();
+
+        transform::compile(
+            &transform::Options {
+                compiler: self.rewrite,
+                composition: options.composition,
+                css_output: options.css_output,
+                deferred_scopes: options.lean && options.entry.is_none(),
+                development: options.development,
+                invalid_css_output: options.invalid_css_output,
+                module_id,
+                owners: Some(self.owners),
+                placeholder: options.placeholders.then_some(parsed.source),
+                referenced: self.referenced,
+                schemes: Some(self.schemes),
+                settled: self.settled.get(module_id),
+                shared: Some(if options.entry.is_none() {
+                    options.shared.unwrap_or(Shared::Defaults)
+                } else {
+                    Shared::All
+                }),
+                source,
+                style_classes: Some(&style_classes),
+                unmapped: options.unmapped,
+                wrappers: (!imported.is_empty()).then_some(&imported),
+            },
+            &extracted,
+            parsed,
+            Some(units),
+        )
+    }
+
+    /// Publishes a module's classes and folds, or nothing after a failure.
+    fn publish(&self, position: usize, module: &Module, output: Option<&transform::Output>) {
+        let Some(cell) = self.published.get(position) else {
+            return;
+        };
+
+        let _ = cell.set(output.map_or_else(Published::default, |output| {
+            Published {
+                classes: module
+                    .published()
+                    .map(|(identity, name)| {
+                        (
+                            Arc::clone(identity),
+                            output
+                                .classes
+                                .get(name)
+                                .map(|class| Arc::from(class.as_str())),
+                        )
+                    })
+                    .collect(),
+                folds: output.wrappers.clone(),
+            }
+        }));
+    }
+}
+
+/// Publishes nothing for a transform that ends without a result, so its readers never wait.
+struct Publication<'s> {
+    module: &'s Module,
+    position: usize,
+    transforms: &'s Transforms<'s>,
+}
+
+impl Drop for Publication<'_> {
+    fn drop(&mut self) {
+        self.transforms.publish(self.position, self.module, None);
+    }
+}
+
+/// Positions of the modules that define each style identity another module reads.
+fn publishers(modules: &[Arc<Module>]) -> FxHashMap<Arc<str>, Vec<usize>> {
+    let mut positions: FxHashMap<Arc<str>, Vec<usize>> = modules
+        .iter()
+        .flat_map(|module| module.inputs())
+        .map(|name| (Arc::clone(name), Vec::new()))
+        .collect();
+
+    if positions.is_empty() {
+        return positions;
+    }
+
+    for (position, module) in modules.iter().enumerate() {
+        for (identity, _) in module.published() {
+            if let Some(positions) = positions.get_mut(identity) {
+                positions.push(position);
+            }
+        }
+    }
+
+    positions
+}
+
+/// The suffix of a module's hashed identity that keeps its generated names distinct.
+fn qualifier(module_id: &str) -> String {
+    let compact = identity::compact(module_id);
+
+    compact
+        .get(compact.len().saturating_sub(6)..)
+        .unwrap_or_default()
+        .to_owned()
 }
 
 /// Token resources a lean graph emitted once for the references of its deferred modules.
@@ -394,6 +642,7 @@ struct Cache {
     libraries: Map<Arc<Library>>,
     native: Option<NativeOptions>,
     owners: Arc<[(Arc<str>, usize)]>,
+    placeholders: bool,
     referenced: Option<Arc<FxHashSet<Arc<str>>>>,
     references: bool,
     renders: Vec<Arc<(Vec<Section>, Rendered)>>,
@@ -408,12 +657,82 @@ struct Cache {
     sources: Map<Arc<str>>,
     themes: Record<Arc<Definition>>,
     transformed: Map<Transformed>,
+    unmapped: bool,
 }
 
 /// The bound on cached extractions and transforms, evicting the earliest cached module. A recompile
 /// updates a module in place, since reordering a map costs its length per module, and the previous
 /// compilation supplies every module it held regardless of this bound.
 const RETAINED: usize = 256;
+
+/// Each generated name's rule and the module that emitted it last.
+type Emitted<'r> = FxHashMap<&'r str, (&'r str, &'r Arc<str>)>;
+
+/// The rules an output or library emitted, by generated name.
+fn rules(output: &transform::Output) -> impl Iterator<Item = (&str, &str)> {
+    output
+        .rules
+        .iter()
+        .map(|(name, rule)| (name.as_str(), rule.as_str()))
+}
+
+/// Records a module's rules, rejecting a name that another module gave a different rule.
+fn register<'r>(
+    emitted: &mut Emitted<'r>,
+    rules: impl Iterator<Item = (&'r str, &'r str)>,
+    module_id: &'r Arc<str>,
+) -> Result<()> {
+    for (name, body) in rules {
+        // Every module repeats the graph's scope rules, so equal rules only change owner.
+        let Some((previous, owner)) = emitted.insert(name, (body, module_id)) else {
+            continue;
+        };
+
+        if previous == body {
+            continue;
+        }
+
+        let generated = match name.strip_prefix("@scope:") {
+            Some(rest) => format!("scope {}", rest.split(':').next().unwrap_or_default()),
+            None => format!("class {name}"),
+        };
+
+        return Err(Error::Css(vec![css::Diagnostic::new(
+            css::Code::IdentityCollision,
+            format!(
+                "Generated {generated} conflicts with module {owner}. Supply distinct config or style ids."
+            ),
+            vec![Arc::clone(module_id)],
+        )]));
+    }
+
+    Ok(())
+}
+
+/// Whether the rules an edit changed agree with every other module's, given the result of the
+/// compilation before it, whose rules agreed with one another.
+fn agree(modules: &Map<Arc<transform::Output>>, previous: &Map<Compiled>) -> bool {
+    let (kept, edited): (Vec<_>, Vec<_>) = modules.iter().partition(|(id, output)| {
+        previous
+            .get(*id)
+            .and_then(Compiled::web)
+            .is_some_and(|previous| Arc::ptr_eq(previous, output))
+    });
+    let mut emitted = Emitted::default();
+
+    edited
+        .iter()
+        .all(|(id, output)| register(&mut emitted, rules(output), id).is_ok())
+        && (emitted.is_empty()
+            || kept
+                .iter()
+                .flat_map(|(_, output)| rules(output))
+                .all(|(name, rule)| {
+                    emitted
+                        .get(name)
+                        .is_none_or(|(previous, _)| *previous == rule)
+                }))
+}
 
 /// Evicts the earliest cached modules past [`RETAINED`] once per compilation, as removing each
 /// from the front of a map shifts every entry after it.
@@ -551,7 +870,9 @@ fn build(options: &Options, cache: Option<&Cache>) -> Result<Option<Cache>> {
             && cache.shared == options.shared
             && cache.entry.is_none() == options.entry.is_none()
             && cache.lean == options.lean
+            && cache.placeholders == options.placeholders
             && cache.references == options.references
+            && cache.unmapped == options.unmapped
     });
     let mut ids: Vec<Arc<str>> = options.modules.keys().cloned().collect();
 
@@ -619,14 +940,36 @@ fn build(options: &Options, cache: Option<&Cache>) -> Result<Option<Cache>> {
         return Ok(None);
     }
 
-    let allocators: Vec<Allocator> = ids.iter().map(|_| Allocator::default()).collect();
-    let parsed: Vec<OnceCell<Parsed<'_>>> = ids.iter().map(|_| OnceCell::new()).collect();
+    let allocators: Vec<Allocator> = ids
+        .chunks(NEIGHBORS)
+        .map(|ids| {
+            // An earlier compilation spares most modules their parse.
+            if previous.is_some() {
+                return Allocator::default();
+            }
+
+            // A syntax tree takes about ten times the bytes of its text.
+            Allocator::with_capacity(
+                ids.iter()
+                    .filter_map(|id| options.modules.get(id))
+                    .map(|source| source.len() * 12)
+                    .sum(),
+            )
+        })
+        .collect();
+    // Contract literals belong to no module, and their arena stays empty until one is read.
+    let literals = Allocator::default();
+    let ahead = options
+        .executor
+        // An earlier compilation spares most modules their parse.
+        .filter(|_| previous.is_none() && ids.len() >= CONCURRENT)
+        .map(|executor| (executor, Ahead::new(&allocators, &ids, options)));
     let offsets: Vec<OnceCell<Utf16Index>> = ids.iter().map(|_| OnceCell::new()).collect();
     let mut graph = Build {
+        ahead: ahead.as_ref().map(|(_, ahead)| ahead),
         allocators: &allocators,
         constants: FxHashMap::default(),
         dependencies: Map::default(),
-        emitted_rules: FxHashMap::default(),
         extracted: Map::default(),
         fresh: FxHashMap::default(),
         identifiers: FxHashMap::default(),
@@ -636,10 +979,11 @@ fn build(options: &Options, cache: Option<&Cache>) -> Result<Option<Cache>> {
             .map(|(index, id)| (Arc::clone(id), index))
             .collect(),
         libraries: Map::default(),
+        literals: &literals,
         offsets: &offsets,
         options,
         owners: Owners::default(),
-        parsed: &parsed,
+        parsed: ids.iter().map(|_| OnceCell::new()).collect(),
         previous,
         renders: Vec::new(),
         resolutions,
@@ -651,15 +995,143 @@ fn build(options: &Options, cache: Option<&Cache>) -> Result<Option<Cache>> {
         visiting: FxHashSet::default(),
     };
 
-    graph.libraries()?;
+    let mut linked = Ok(());
+    let mut link = || {
+        linked = graph
+            .libraries()
+            .and_then(|()| ids.iter().try_for_each(|id| graph.visit(id).map(|_| ())));
+    };
 
-    for id in &ids {
-        graph.visit(id)?;
+    match &ahead {
+        Some((executor, ahead)) => executor(
+            ahead.len(),
+            schedule::threads(ids.len()),
+            &|index| ahead.parse(index),
+            &mut link,
+        ),
+        None => link(),
     }
+
+    linked?;
 
     match &options.native {
         Some(native) => graph.native(native, &ids, contracts).map(Some),
         None => graph.web(&ids, rewrite, contracts).map(Some),
+    }
+}
+
+/// The modules whose syntax trees share an arena. Trees take a few kilobytes, and arenas of their own
+/// would each leave most of two pages unused.
+const NEIGHBORS: usize = 8;
+
+/// Syntax trees that other threads parse while one thread links the graph.
+struct Ahead<'g, 'a> {
+    arenas: Vec<Handoff<&'a Allocator>>,
+    /// Whether a thread took each group of neighbors.
+    claims: Vec<AtomicBool>,
+    ids: &'g [Arc<str>],
+    options: &'a Options,
+    /// The trees of each group, once its parse ends.
+    trees: Vec<OnceLock<Handoff<Trees<'a>>>>,
+}
+
+/// A module's extracted definitions and its syntax tree.
+type Tree<'a> = (Box<Extracted<'a>>, Rc<Parsed<'a>>);
+
+type Trees<'a> = Vec<Rc<Parsed<'a>>>;
+
+impl<'g, 'a> Ahead<'g, 'a> {
+    #[expect(
+        unsafe_code,
+        reason = "Parsing takes 14% of a 1,000-module compilation, and syntax trees cannot be sent safely."
+    )]
+    fn new(allocators: &'a [Allocator], ids: &'g [Arc<str>], options: &'a Options) -> Self {
+        Self {
+            arenas: allocators
+                .iter()
+                // SAFETY: The thread that claims a group is the only one to take its arena, and the
+                // linking thread uses the arena only after `take` receives the group's trees.
+                .map(|allocator| unsafe { Handoff::new(allocator) })
+                .collect(),
+            claims: allocators.iter().map(|_| AtomicBool::new(false)).collect(),
+            ids,
+            options,
+            trees: allocators.iter().map(|_| OnceLock::new()).collect(),
+        }
+    }
+
+    fn len(&self) -> usize {
+        self.arenas.len()
+    }
+
+    /// Parses a group of neighbors unless another thread took it.
+    #[expect(
+        unsafe_code,
+        reason = "The linking thread receives syntax trees, which cannot be sent safely."
+    )]
+    fn parse(&self, group: usize) {
+        let (Some(arena), Some(claim), Some(cell)) = (
+            self.arenas.get(group),
+            self.claims.get(group),
+            self.trees.get(group),
+        ) else {
+            return;
+        };
+
+        if claim.swap(true, Ordering::Relaxed) {
+            return;
+        }
+
+        // The linking thread waits for the group, so a panic leaves it an empty one.
+        let _parsing = Parsing(cell);
+        let Some(allocator) = arena.take() else {
+            return;
+        };
+        let trees = self
+            .ids
+            .iter()
+            .skip(group * NEIGHBORS)
+            .take(NEIGHBORS)
+            .map(|id| {
+                let source = self.options.modules.get(id).map_or("", |source| source);
+                let mut parsed = syntax::parse(allocator, source, id);
+                // Each parse reserves 16 KB for names and references, of which a small module uses
+                // a tenth. A copy of the right size leaves that arena to the next module.
+                let scoping = parsed
+                    .semantic
+                    .scoping()
+                    .clone_in_with_semantic_ids_with_another_arena();
+
+                *parsed.semantic.scoping_mut() = scoping;
+                Rc::new(parsed)
+            })
+            .collect();
+
+        // SAFETY: The parse is over, and the trees reach only the arena of their group.
+        let _ = cell.set(unsafe { Handoff::new(trees) });
+    }
+
+    /// Takes the trees of a group once, parsing them unless another thread took the group.
+    fn take(&self, group: usize) -> Trees<'a> {
+        self.parse(group);
+
+        let Some(cell) = self.trees.get(group) else {
+            return Vec::new();
+        };
+
+        schedule::wait(|| cell.get().is_some());
+        cell.get().and_then(Handoff::take).unwrap_or_default()
+    }
+}
+
+/// Leaves a group without trees when its parse panics.
+struct Parsing<'g, 'a>(&'g OnceLock<Handoff<Trees<'a>>>);
+
+impl Drop for Parsing<'_, '_> {
+    #[expect(unsafe_code, reason = "An empty group reaches nothing.")]
+    fn drop(&mut self) {
+        // SAFETY: The value holds no trees.
+        let _ = self.0.set(unsafe { Handoff::new(Vec::new()) });
     }
 }
 
@@ -670,20 +1142,23 @@ struct Slot {
 }
 
 struct Build<'p, 'a> {
+    /// Trees that other threads parse during linking.
+    ahead: Option<&'p Ahead<'p, 'a>>,
     allocators: &'a [Allocator],
     constants: FxHashMap<(Arc<str>, String), Option<&'a Expression<'a>>>,
     dependencies: Map<Arc<[Arc<str>]>>,
-    emitted_rules: FxHashMap<String, (String, Arc<str>)>,
     extracted: Map<Arc<Module>>,
-    fresh: FxHashMap<Arc<str>, Extracted<'a>>,
+    fresh: FxHashMap<Arc<str>, Box<Extracted<'a>>>,
     /// Generated-prefix identifiers of the modules this compilation extracted, for native naming.
     identifiers: FxHashMap<Arc<str>, FxHashSet<Arc<str>>>,
     indexes: FxHashMap<Arc<str>, usize>,
     libraries: Map<Arc<Library>>,
+    /// The arena of literals that library contracts export.
+    literals: &'a Allocator,
     offsets: &'p [OnceCell<Utf16Index>],
     options: &'a Options,
     owners: Owners,
-    parsed: &'p [OnceCell<Parsed<'a>>],
+    parsed: Vec<OnceCell<Rc<Parsed<'a>>>>,
     previous: Option<&'p Cache>,
     /// Shared stylesheets this compilation rendered, with the sections each rendered.
     renders: Vec<Arc<(Vec<Section>, Rendered)>>,
@@ -696,7 +1171,7 @@ struct Build<'p, 'a> {
 
 /// The parts of a module that its linked extraction reads from the graph.
 struct Linked<'a> {
-    extracted: Extracted<'a>,
+    extracted: Box<Extracted<'a>>,
     imports: Arc<[Arc<str>]>,
     literals: Record<Arc<str>>,
     opaque: bool,
@@ -722,6 +1197,20 @@ impl<'a> Visit<'a> for Imports {
             }
         }
     }
+}
+
+/// Whether source text may hold a dynamic import, so most modules skip the walk that finds one.
+fn dynamic(source: &str) -> bool {
+    memchr::memmem::find_iter(source.as_bytes(), "import").any(|start| {
+        source
+            .as_bytes()
+            .get(start + "import".len()..)
+            .unwrap_or_default()
+            .iter()
+            .find(|byte| !byte.is_ascii_whitespace())
+            // Comments and Unicode spaces may also separate the keyword from its call.
+            .is_some_and(|byte| matches!(byte, b'(' | b'.' | b'/') || !byte.is_ascii())
+    })
 }
 
 /// Moves every span of a copied constant to the import that reads it.
@@ -860,6 +1349,39 @@ fn opaque(program: &Program<'_>) -> bool {
     })
 }
 
+/// Whether an import that hosts keep external cannot lead back to project source: a package, a
+/// Node built-in, or a stylesheet, asset, or data file. Other paths, aliases such as `@/card`, and
+/// prefixed virtual modules can name modules that import the project.
+fn leaf(specifier: &str) -> bool {
+    const FILES: [&str; 18] = [
+        "avif", "css", "gif", "ico", "jpeg", "jpg", "json", "less", "otf", "png", "sass", "scss",
+        "styl", "svg", "ttf", "webp", "woff", "woff2",
+    ];
+
+    let path = specifier
+        .split_once('?')
+        .map_or(specifier, |(path, _)| path);
+
+    if path
+        .rsplit_once('.')
+        .is_some_and(|(_, extension)| FILES.contains(&extension))
+        || specifier.starts_with("node:")
+    {
+        return true;
+    }
+
+    let name = match specifier.strip_prefix('@') {
+        Some(scoped) => match scoped.split_once('/') {
+            Some((scope, name)) if !scope.is_empty() => name,
+            _ => return false,
+        },
+        None => specifier,
+    };
+
+    name.starts_with(|character: char| character.is_ascii_alphanumeric())
+        && !specifier.contains([':', '\\'])
+}
+
 fn type_only(declaration: &oxc_ast::ast::ImportDeclaration<'_>) -> bool {
     declaration.specifiers.as_ref().is_some_and(|specifiers| {
         !specifiers.is_empty()
@@ -979,22 +1501,36 @@ impl<'p, 'a> Build<'p, 'a> {
             .is_some_and(|parsed| opaque(parsed.program))
     }
 
+    /// The arena of a module's tree, once no other thread parses into it.
     fn allocator(&self, module_id: &str) -> Option<&'a Allocator> {
         let allocators: &'a [Allocator] = self.allocators;
+        let index = self.index(module_id)?;
+        let group = index / NEIGHBORS;
 
-        self.index(module_id)
-            .and_then(|index| allocators.get(index))
+        if let Some(ahead) = self.ahead
+            && self
+                .parsed
+                .get(index)
+                .is_some_and(|cell| cell.get().is_none())
+        {
+            let neighbors = self.parsed.iter().skip(group * NEIGHBORS);
+
+            for (cell, tree) in neighbors.zip(ahead.take(group)) {
+                let _ = cell.set(tree);
+            }
+        }
+
+        allocators.get(group)
     }
 
-    fn parse(&self, module_id: &str) -> Option<&'p Parsed<'a>> {
-        let parsed: &'p [OnceCell<Parsed<'a>>] = self.parsed;
+    fn parse(&self, module_id: &str) -> Option<Rc<Parsed<'a>>> {
         let index = self.index(module_id)?;
         let allocator = self.allocator(module_id)?;
         let source = self.source(module_id)?;
 
-        parsed
-            .get(index)
-            .map(|cell| cell.get_or_init(|| syntax::parse(allocator, source, module_id)))
+        self.parsed.get(index).map(|cell| {
+            Rc::clone(cell.get_or_init(|| Rc::new(syntax::parse(allocator, source, module_id))))
+        })
     }
 
     /// Converts a UTF-8 offset of a module into the UTF-16 offset JavaScript reports.
@@ -1217,11 +1753,11 @@ impl<'p, 'a> Build<'p, 'a> {
         }
 
         if let Some(library) = self.libraries.get(module_id) {
-            let value = library.literals.get(name).and_then(|value| {
-                self.allocators
-                    .first()
-                    .and_then(|allocator| literals::read(allocator, value))
-            });
+            let value = library
+                .literals
+                .get(name)
+                .and_then(|value| literals::read(self.literals, value));
+
             self.constants.insert(key, value);
 
             return Ok(value);
@@ -1572,18 +2108,7 @@ impl<'p, 'a> Build<'p, 'a> {
         let options = self.options;
         let source = self.source(module_id).unwrap_or_default();
 
-        // Validate identity and syntax through the public source boundary before linking.
-        source::extract(
-            &Allocator::default(),
-            &source::Options {
-                compiler: None,
-                context: None,
-                module_id,
-                parsed: None,
-                source: "",
-                target: Target::Web,
-            },
-        )?;
+        source::validate(module_id)?;
 
         let Some(parsed) = self.parse(module_id) else {
             return Err(Error::Message(format!(
@@ -1605,7 +2130,7 @@ impl<'p, 'a> Build<'p, 'a> {
             )?;
         }
 
-        if options.imports.is_none() {
+        if options.imports.is_none() && dynamic(source) {
             let mut imports = Imports { dynamic: None };
 
             imports.visit_program(parsed.program);
@@ -1883,7 +2408,7 @@ impl<'p, 'a> Build<'p, 'a> {
 
         let mut published_literals = if !options.lean && options.entry.is_none() {
             self.allocator(module_id)
-                .map(|allocator| literals::exports(allocator, parsed, &values))
+                .map(|allocator| literals::exports(allocator, &parsed, &values))
                 .unwrap_or_default()
         } else {
             Record::new()
@@ -1910,7 +2435,7 @@ impl<'p, 'a> Build<'p, 'a> {
                 compiler: options.compiler,
                 context: Some(&context),
                 module_id,
-                parsed: Some(parsed),
+                parsed: Some(&parsed),
                 source,
                 target: if options.native.is_some() {
                     Target::Native
@@ -1990,7 +2515,7 @@ impl<'p, 'a> Build<'p, 'a> {
         }
 
         Ok(Linked {
-            extracted,
+            extracted: Box::new(extracted),
             imports: imports.into_iter().collect(),
             literals: published_literals,
             opaque: opaque(parsed.program),
@@ -2111,7 +2636,7 @@ impl<'p, 'a> Build<'p, 'a> {
         if options.native.is_some()
             && let Some(parsed) = self.parse(module_id)
         {
-            let names = native::identifiers(parsed, "__zyzz")
+            let names = native::identifiers(&parsed, "__zyzz")
                 .into_iter()
                 .map(Arc::from)
                 .collect();
@@ -2593,7 +3118,7 @@ fn styles(link: &Link, register: &mut dyn FnMut(String, String) -> Result<()>) -
     Ok(())
 }
 
-impl Build<'_, '_> {
+impl<'a> Build<'_, 'a> {
     fn reachable(
         &self,
         sections: &Map<Vec<Section>>,
@@ -2749,41 +3274,6 @@ impl Build<'_, '_> {
 
         self.renders.push(render);
         Ok(rendered)
-    }
-
-    fn register_rules<'r>(
-        &mut self,
-        rules: impl Iterator<Item = (&'r str, &'r str)>,
-        module_id: &Arc<str>,
-    ) -> Result<()> {
-        for (name, body) in rules {
-            match self.emitted_rules.get_mut(name) {
-                // Every module repeats the graph's scope rules, so equal rules only change owner.
-                Some((previous, owner)) if previous == body => *owner = Arc::clone(module_id),
-                Some((_, owner)) => {
-                    let generated = match name.strip_prefix("@scope:") {
-                        Some(rest) => {
-                            format!("scope {}", rest.split(':').next().unwrap_or_default())
-                        }
-                        None => format!("class {name}"),
-                    };
-
-                    return Err(Error::Css(vec![css::Diagnostic::new(
-                        css::Code::IdentityCollision,
-                        format!(
-                            "Generated {generated} conflicts with module {owner}. Supply distinct config or style ids."
-                        ),
-                        vec![Arc::clone(module_id)],
-                    )]));
-                }
-                None => {
-                    self.emitted_rules
-                        .insert(name.to_owned(), (body.to_owned(), Arc::clone(module_id)));
-                }
-            }
-        }
-
-        Ok(())
     }
 
     /// Rejects explicit identities that name different definitions across the graph.
@@ -3009,6 +3499,95 @@ impl Build<'_, '_> {
 
         closures.insert(Arc::clone(module_id), Arc::clone(&result));
         result
+    }
+
+    /// The owners whose unit names a module may reuse. Hosts that compile a module within several
+    /// graphs must name it the same in each, so it reuses only names its dependencies introduce.
+    fn visible(
+        &self,
+        module_id: &Arc<str>,
+        closures: &mut FxHashMap<Arc<str>, Arc<FxHashSet<Arc<str>>>>,
+    ) -> Visibility {
+        if self.options.complete {
+            Visibility::Content {
+                sorted: self.options.sorted,
+            }
+        } else {
+            Visibility::Owners(self.closure(module_id, closures))
+        }
+    }
+
+    /// Transforms every module of an uncached graph at once. Modules read one another's classes
+    /// and names in graph order, so the results equal those of transforms in turn.
+    #[expect(
+        unsafe_code,
+        reason = "Transforms take 54% of a 1,000-module compilation, and syntax trees cannot be sent safely."
+    )]
+    fn transform(
+        &mut self,
+        executor: Executor,
+        transforms: &Transforms<'_>,
+        modules: &[Arc<Module>],
+        visible: &[Visibility],
+    ) -> Vec<Option<Done>> {
+        let trees: Vec<Option<Handoff<Tree<'a>>>> = transforms
+            .order
+            .iter()
+            .map(|id| {
+                let index = self.index(id)?;
+                let tree = (self.fresh.remove(id)?, self.parsed.get_mut(index)?.take()?);
+
+                // SAFETY: Both values reach only this module's tree. One job takes them, and this
+                // thread uses neither until the executor returns. Neighbors share the tree's arena,
+                // which transforms never allocate in.
+                Some(unsafe { Handoff::new(tree) })
+            })
+            .collect();
+        let done: Vec<OnceLock<Done>> = trees.iter().map(|_| OnceLock::new()).collect();
+        let turns = Turns::new(transforms.order);
+
+        let job = |position: usize| {
+            let (Some(module_id), Some(module), Some(visible), Some(done)) = (
+                transforms.order.get(position),
+                modules.get(position),
+                visible.get(position),
+                done.get(position),
+            ) else {
+                return;
+            };
+            // Later modules wait for this one, so it publishes and passes its turn on every path.
+            let _publication = Publication {
+                module,
+                position,
+                transforms,
+            };
+            let mut units =
+                turns.scope(position, module_id, &qualifier(module_id), visible.clone());
+
+            if let Some((extracted, parsed)) = trees
+                .get(position)
+                .and_then(Option::as_ref)
+                .and_then(Handoff::take)
+            {
+                let reads = transforms.read(position, module_id, module);
+                let output = transforms.compile(module_id, &reads, extracted, &parsed, &mut units);
+
+                if let Ok(output) = &output {
+                    transforms.publish(position, module, Some(output));
+                }
+
+                let _ = done.set(output.map(|output| (reads, Arc::new(output))));
+            }
+        };
+
+        executor(
+            trees.len(),
+            schedule::threads(trees.len()),
+            &job,
+            &mut || {},
+        );
+
+        done.into_iter().map(OnceLock::into_inner).collect()
     }
 
     /// The specifier a module imports another module's profile constants with, if any.
@@ -3245,7 +3824,7 @@ impl Build<'_, '_> {
             let Some(parsed) = self.parse(id) else {
                 continue;
             };
-            let libraries = self.imported_libraries(id, parsed)?;
+            let libraries = self.imported_libraries(id, &parsed)?;
             let extracted = match self.fresh.remove(id) {
                 Some(extracted) => extracted,
                 None => self.link(id)?.extracted,
@@ -3271,7 +3850,7 @@ impl Build<'_, '_> {
                     vars: native.vars.as_ref(),
                 },
                 &extracted,
-                parsed,
+                &parsed,
             )?;
 
             modules.insert(Arc::clone(id), Compiled::Native(Arc::new(output)));
@@ -3320,6 +3899,7 @@ impl Build<'_, '_> {
             libraries: self.libraries,
             native: Some(native.clone()),
             owners: Arc::from([]),
+            placeholders: options.placeholders,
             referenced: None,
             references: options.references,
             renders: Vec::new(),
@@ -3344,6 +3924,7 @@ impl Build<'_, '_> {
             transformed: previous
                 .map(|previous| previous.transformed.clone())
                 .unwrap_or_default(),
+            unmapped: options.unmapped,
         })
     }
 
@@ -3498,13 +4079,14 @@ impl Build<'_, '_> {
     }
 
     /// The local import names of each module whose target finishes evaluating before the module
-    /// body runs, so reads of its definitions can never meet an uninitialized binding.
+    /// body runs, and whether the module's own importers wait for its whole body, so reads of
+    /// definitions can never meet an uninitialized binding.
     ///
     /// A source target settles when it shares no import cycle with its importer and every
-    /// module it reaches is known: a graph source, a packed library, or a `zyzz` entrypoint.
-    /// An import the graph cannot follow could lead back to the importer, so it settles nothing
-    /// that reaches it.
-    fn settled(&self) -> Map<FxHashSet<Arc<str>>> {
+    /// module it reaches is known: a graph source, a packed library, or a [`leaf`]. Another
+    /// import the graph cannot follow could lead back to the importer, so it settles nothing that
+    /// reaches it.
+    fn settled(&self) -> Map<Settled> {
         let ids: Vec<&Arc<str>> = self.options.modules.keys().collect();
         let indexes: FxHashMap<&str, usize> = ids
             .iter()
@@ -3566,7 +4148,7 @@ impl Build<'_, '_> {
                         None if self.libraries.contains_key(&target) => Some(None),
                         None => None,
                     },
-                    Ok(None) if source == "zyzz" || source.starts_with("zyzz/") => Some(None),
+                    Ok(None) if leaf(source) => Some(None),
                     _ => None,
                 };
 
@@ -3621,11 +4203,11 @@ impl Build<'_, '_> {
             }
         }
 
-        let mut settled: Map<FxHashSet<Arc<str>>> = Map::default();
+        let mut settled: Map<Settled> = Map::default();
 
         for (index, declarations) in imports.into_iter().enumerate() {
             let own = components.get(index).copied();
-            let names: FxHashSet<Arc<str>> = declarations
+            let imports: FxHashSet<Arc<str>> = declarations
                 .into_iter()
                 .filter(|(_, target)| {
                     target.is_none_or(|target| {
@@ -3640,10 +4222,16 @@ impl Build<'_, '_> {
                 .flat_map(|(names, _)| names)
                 .collect();
 
-            if !names.is_empty()
+            let acyclic = own.is_some_and(|own| {
+                known.get(own).copied().unwrap_or_default()
+                    && members.get(own).is_some_and(|members| members.len() == 1)
+                    && !edges.get(index).is_some_and(|edges| edges.contains(&index))
+            });
+
+            if (acyclic || !imports.is_empty())
                 && let Some(id) = ids.get(index)
             {
-                settled.insert(Arc::clone(id), names);
+                settled.insert(Arc::clone(id), Settled { acyclic, imports });
             }
         }
 
@@ -3931,13 +4519,17 @@ impl Build<'_, '_> {
             }
         }
 
-        for (module_id, library) in self.libraries.clone() {
-            self.register_rules(
+        let libraries = self.libraries.clone();
+        let mut emitted = Emitted::default();
+
+        for (module_id, library) in &libraries {
+            register(
+                &mut emitted,
                 library
                     .class_rules
                     .iter()
                     .map(|(name, rule)| (&**name, &**rule)),
-                &module_id,
+                module_id,
             )?;
         }
 
@@ -3964,7 +4556,6 @@ impl Build<'_, '_> {
                 (Arc::clone(key), module)
             })
             .collect();
-        let mut registry = Registry::new();
         let mut closures: FxHashMap<Arc<str>, Arc<FxHashSet<Arc<str>>>> = FxHashMap::default();
         let mut modules: Map<Arc<transform::Output>> = Map::default();
         let mut transformed = previous
@@ -3975,6 +4566,7 @@ impl Build<'_, '_> {
         } else {
             Map::default()
         };
+        // Extraction visits dependencies first, and their emitted classes must precede consumers.
         let (order, components, rendering) = if rewrite && !options.development {
             self.fold_order()
         } else {
@@ -3984,16 +4576,51 @@ impl Build<'_, '_> {
                 FxHashSet::default(),
             )
         };
-        let mut exports: FxHashMap<Arc<str>, Arc<wrappers::Exports>> = FxHashMap::default();
         // Development keeps every identity, so edits that add a selector reference never change
         // other modules' class lists.
         let referenced = (rewrite && !options.development && options.references)
             .then(|| Arc::new(references(self.extracted.values().map(|module| &**module))));
         let same_references = previous.is_some_and(|previous| previous.referenced == referenced);
+        let extracted: Vec<Arc<Module>> = order
+            .iter()
+            .filter_map(|id| self.extracted.get(id).cloned())
+            .collect();
+        let owners = std::mem::take(&mut self.owners);
+        let transforms = Transforms {
+            base: &style_classes,
+            components: &components,
+            options,
+            order: &order,
+            owners: &owners,
+            positions: order
+                .iter()
+                .enumerate()
+                .filter(|_| !components.is_empty())
+                .map(|(position, id)| (&**id, position))
+                .collect(),
+            published: order.iter().map(|_| OnceLock::new()).collect(),
+            publishers: publishers(&extracted),
+            referenced: referenced.as_deref(),
+            rewrite,
+            schemes,
+            settled: &settled,
+            themes: &shared_themes,
+        };
+        let mut done = match options.executor {
+            Some(executor) if previous.is_none() && order.len() >= CONCURRENT => {
+                let visible: Vec<Visibility> = order
+                    .iter()
+                    .map(|id| self.visible(id, &mut closures))
+                    .collect();
 
-        // Extraction visits dependencies first, and their emitted classes must precede consumers.
-        for module_id in &order {
-            let Some(module) = self.extracted.get(module_id).cloned() else {
+                self.transform(executor, &transforms, &extracted, &visible)
+            }
+            _ => Vec::new(),
+        };
+        let mut registry = Registry::new();
+
+        for (position, module_id) in order.iter().enumerate() {
+            let Some(module) = extracted.get(position).cloned() else {
                 continue;
             };
             let markers: Option<Box<[Arc<str>]>> = referenced.as_ref().map(|referenced| {
@@ -4008,203 +4635,146 @@ impl Build<'_, '_> {
                     .filter_map(|name| referenced.get(name).cloned())
                     .collect()
             });
-            // Hosts that compile a module within several graphs must name it the same in each,
-            // so it may reuse only names its dependencies introduce.
-            let visible = if options.complete {
-                Visibility::Content {
-                    sorted: options.sorted,
-                }
-            } else {
-                Visibility::Owners(self.closure(module_id, &mut closures))
-            };
-            let read: Vec<(Arc<str>, Option<Arc<wrappers::Exports>>)> = components
-                .get(module_id)
-                .iter()
-                .flat_map(|edges| edges.iter())
-                .map(|(specifier, target)| (Arc::clone(specifier), exports.get(target).cloned()))
-                .collect();
             let imports = settled.get(module_id);
-            let reusable = transformed.get(module_id).filter(|cached| {
-                Arc::ptr_eq(&cached.extracted, &module)
-                    && cached.components == read
-                    && cached.settled.as_ref() == imports
-                    && cached.schemes == schemes
-                    && cached.themes.len() == shared_themes.len()
-                    && shared_themes.iter().all(|(name, theme)| {
-                        cached
-                            .themes
-                            .get(name)
-                            .is_some_and(|cached| Arc::ptr_eq(cached, theme))
-                    })
-                    && cached
-                        .classes
-                        .iter()
-                        .all(|(name, value)| style_classes.get(name) == value.as_ref())
-                    && cached.owners == owner_signature
-                    && cached.markers == markers
-            });
-            // A module that re-extracts equal after a dependency edit keeps its identity, so an
-            // evicted transform is checked against the classes and owners it read.
-            let same_inputs = |previous: &Cache| {
-                // Resolutions can retarget a component import without changing the module's
-                // extraction, so a transform reads the same folds only if it recorded them.
-                let same_components = match previous.transformed.get(module_id) {
-                    Some(cached) => cached.components == read && cached.settled.as_ref() == imports,
-                    None => !rendering.contains(module_id) && imports.is_none(),
-                };
-
-                same_components
-                    && previous.owners == owner_signature
-                    && module
-                        .inputs()
-                        .all(|name| style_classes.get(name) == previous.classes.get(name))
-            };
-            let reused = match reusable {
-                Some(cached) if registry.restore(module_id, &cached.output.units, &visible) => {
-                    Some(Arc::clone(&cached.output))
-                }
-                _ => previous
-                    .filter(|previous| {
-                        same_themes
-                            && same_references
-                            && previous.schemes == schemes
-                            && previous
-                                .extracted
-                                .get(module_id)
-                                .is_some_and(|extracted| Arc::ptr_eq(extracted, &module))
-                            && same_inputs(previous)
-                    })
-                    .and_then(|previous| previous.result.modules.get(module_id))
-                    .and_then(Compiled::web)
-                    .filter(|output| registry.restore(module_id, &output.units, &visible))
-                    .cloned(),
-            };
-            let output = if let Some(output) = reused {
-                output
+            let (reads, output) = if let Some(result) =
+                done.get_mut(position).and_then(Option::take)
+            {
+                result?
             } else {
-                let mut extracted = match self.fresh.remove(module_id) {
-                    Some(extracted) => extracted,
-                    None => self.link(module_id)?.extracted,
+                let visible = self.visible(module_id, &mut closures);
+                let reads = transforms.read(position, module_id, &module);
+                let reusable = transformed.get(module_id).filter(|cached| {
+                    Arc::ptr_eq(&cached.extracted, &module)
+                        && cached.reads == reads
+                        && cached.settled.as_ref() == imports
+                        && cached.schemes == schemes
+                        && cached.themes.len() == shared_themes.len()
+                        && shared_themes.iter().all(|(name, theme)| {
+                            cached
+                                .themes
+                                .get(name)
+                                .is_some_and(|cached| Arc::ptr_eq(cached, theme))
+                        })
+                        && cached.owners == owner_signature
+                        && cached.markers == markers
+                });
+                // A module that re-extracts equal after a dependency edit keeps its identity, so an
+                // evicted transform is checked against the classes and owners it read.
+                let same_inputs = |previous: &Cache| {
+                    // Resolutions can retarget a component import without changing the module's
+                    // extraction, so a transform reads the same folds only if it recorded them.
+                    let same_components = match previous.transformed.get(module_id) {
+                        Some(cached) => {
+                            cached.reads.components == reads.components
+                                && cached.settled.as_ref() == imports
+                        }
+                        None => !rendering.contains(module_id) && imports.is_none(),
+                    };
+
+                    same_components
+                        && previous.owners == owner_signature
+                        && reads
+                            .classes
+                            .iter()
+                            .all(|(name, value)| previous.classes.get(name) == value.as_ref())
+                };
+                let reused = match reusable {
+                    Some(cached) if registry.restore(module_id, &cached.output.units, &visible) => {
+                        Some(Arc::clone(&cached.output))
+                    }
+                    _ => previous
+                        .filter(|previous| {
+                            same_themes
+                                && same_references
+                                && previous.schemes == schemes
+                                && previous
+                                    .extracted
+                                    .get(module_id)
+                                    .is_some_and(|extracted| Arc::ptr_eq(extracted, &module))
+                                && same_inputs(previous)
+                        })
+                        .and_then(|previous| previous.result.modules.get(module_id))
+                        .and_then(Compiled::web)
+                        .filter(|output| registry.restore(module_id, &output.units, &visible))
+                        .cloned(),
+                };
+                let output = if let Some(output) = reused {
+                    output
+                } else {
+                    let extracted = match self.fresh.remove(module_id) {
+                        Some(extracted) => extracted,
+                        None => self.link(module_id)?.extracted,
+                    };
+                    let Some(parsed) = self.parse(module_id) else {
+                        continue;
+                    };
+                    let mut units = registry.scope(module_id, &qualifier(module_id), visible);
+                    let output =
+                        transforms.compile(module_id, &reads, extracted, &parsed, &mut units)?;
+                    // A dependency edit re-transforms its consumers. An unchanged result keeps the
+                    // previous value, so hosts see which modules actually changed.
+                    let unchanged = transformed
+                        .get(module_id)
+                        .map(|cached| &cached.output)
+                        .or_else(|| {
+                            previous
+                                .and_then(|previous| previous.result.modules.get(module_id))
+                                .and_then(Compiled::web)
+                        })
+                        .filter(|cached| transform::same(cached, &output));
+
+                    match unchanged {
+                        Some(cached) => Arc::clone(cached),
+                        None => Arc::new(output),
+                    }
                 };
 
-                extracted.vars = shared_themes.clone();
-                extracted.contributions = Vec::new();
-
-                let Some(parsed) = self.parse(module_id) else {
-                    continue;
-                };
-                let compact = identity::compact(module_id);
-                let qualifier = compact
-                    .get(compact.len().saturating_sub(6)..)
-                    .unwrap_or_default();
-                let mut units = registry.scope(module_id, qualifier, visible);
-                let imported: wrappers::Imports = read
-                    .iter()
-                    .filter_map(|(specifier, exports)| {
-                        Some((Arc::clone(specifier), Arc::clone(exports.as_ref()?)))
-                    })
-                    .collect();
-                let output = transform::compile(
-                    &transform::Options {
-                        compiler: rewrite,
-                        composition: options.composition,
-                        css_output: options.css_output,
-                        deferred_scopes: options.lean && options.entry.is_none(),
-                        development: options.development,
-                        invalid_css_output: options.invalid_css_output,
-                        module_id,
-                        owners: Some(&self.owners),
-                        placeholder: None,
-                        referenced: referenced.as_deref(),
-                        schemes: Some(schemes),
-                        settled: imports,
-                        shared: Some(if options.entry.is_none() {
-                            options.shared.unwrap_or(Shared::Defaults)
-                        } else {
-                            Shared::All
-                        }),
-                        source: parsed.source,
-                        style_classes: Some(&style_classes),
-                        wrappers: (!imported.is_empty()).then_some(&imported),
-                    },
-                    &extracted,
-                    parsed,
-                    Some(&mut units),
-                )?;
-                // A dependency edit re-transforms its consumers. An unchanged result keeps the
-                // previous value, so hosts see which modules actually changed.
-                let unchanged = transformed
-                    .get(module_id)
-                    .map(|cached| &cached.output)
-                    .or_else(|| {
-                        previous
-                            .and_then(|previous| previous.result.modules.get(module_id))
-                            .and_then(Compiled::web)
-                    })
-                    .filter(|cached| transform::same(cached, &output));
-
-                match unchanged {
-                    Some(cached) => Arc::clone(cached),
-                    None => Arc::new(output),
-                }
+                transforms.publish(position, &module, Some(&output));
+                (reads, output)
             };
-            let mut classes: Vec<(Arc<str>, Option<Arc<str>>)> = Vec::new();
-
-            for name in module.inputs() {
-                let value = style_classes.get(name).cloned();
-
-                match classes.iter_mut().find(|(existing, _)| existing == name) {
-                    Some(entry) => entry.1 = value,
-                    None => classes.push((Arc::clone(name), value)),
-                }
-            }
 
             transformed.insert(
                 Arc::clone(module_id),
                 Transformed {
-                    classes,
-                    components: read,
                     extracted: Arc::clone(&module),
                     markers,
                     output: Arc::clone(&output),
                     owners: Arc::clone(&owner_signature),
+                    reads,
                     schemes,
                     settled: imports.cloned(),
                     themes: shared_themes.clone(),
                 },
             );
 
-            self.register_rules(
-                output
-                    .rules
-                    .iter()
-                    .map(|(name, rule)| (name.as_str(), rule.as_str())),
-                module_id,
-            )?;
-
-            for call in &module.calls {
-                if let Some(identity) = &call.identity
-                    && !call.composition
-                    && !call.runtime_composition
-                    && !call.composition_case
-                {
-                    match output.classes.get(&call.name) {
-                        Some(class_name) => {
-                            style_classes
-                                .insert(Arc::clone(identity), Arc::from(class_name.as_str()));
-                        }
-                        None => {
-                            style_classes.remove(identity);
-                        }
-                    }
-                }
-            }
-
-            if let Some(folds) = &output.wrappers {
-                exports.insert(Arc::clone(module_id), Arc::clone(folds));
-            }
-
             modules.insert(Arc::clone(module_id), output);
+        }
+
+        let agreed = previous.is_some_and(|previous| {
+            libraries.is_empty()
+                && previous.libraries.is_empty()
+                && agree(&modules, &previous.result.modules)
+        });
+
+        if !agreed {
+            emitted.reserve(modules.values().map(|output| output.rules.len()).sum());
+
+            for (module_id, output) in &modules {
+                register(&mut emitted, rules(output), module_id)?;
+            }
+        }
+
+        let published = transforms.published;
+
+        for (identity, class) in published
+            .into_iter()
+            .filter_map(OnceLock::into_inner)
+            .flat_map(|published| published.classes)
+        {
+            match class {
+                Some(class) => style_classes.insert(identity, class),
+                None => style_classes.remove(&identity),
+            };
         }
 
         // Results list modules in extraction order whatever order their transforms ran in.
@@ -4437,6 +5007,7 @@ impl Build<'_, '_> {
             libraries: self.libraries,
             native: None,
             owners: owner_signature,
+            placeholders: options.placeholders,
             referenced,
             references: options.references,
             renders: self.renders,
@@ -4451,6 +5022,7 @@ impl Build<'_, '_> {
             sources: options.modules.clone(),
             themes: shared_themes,
             transformed: bounded(transformed),
+            unmapped: options.unmapped,
         })
     }
 }

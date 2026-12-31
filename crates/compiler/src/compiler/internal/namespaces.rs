@@ -152,7 +152,8 @@ fn compose(previous: &EncodedSourceMap, map: &str, offset: usize) -> Result<Enco
             .sources_content
             .as_ref()
             .and_then(|contents| contents.get(index))
-            .and_then(Option::as_deref);
+            .cloned()
+            .flatten();
 
         composed.set_source_content(source, content);
     }

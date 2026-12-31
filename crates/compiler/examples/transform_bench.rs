@@ -50,7 +50,7 @@ fn time(mut operation: impl FnMut()) -> (Duration, usize) {
 struct Input {
     composition: Option<Composition>,
     module_id: String,
-    source: String,
+    source: std::sync::Arc<str>,
     /// Options followed by a NUL and the source, as `Transform.compile` sends them.
     text: String,
 }
@@ -61,7 +61,7 @@ fn read(path: &str) -> Input {
     let field = |name: &str| value.get(name).and_then(Value::as_str).map(str::to_owned);
     let composition = field("composition").and_then(|value| Composition::parse(&value));
     let module_id = field("moduleId").unwrap_or_default();
-    let source = field("source").unwrap_or_default();
+    let source = field("source").unwrap_or_default().into();
 
     if let Some(object) = value.as_object_mut() {
         object.remove("source");
@@ -92,6 +92,7 @@ fn options(input: &Input) -> transform::Options<'_, '_> {
         shared: None,
         source: &input.source,
         style_classes: None,
+        unmapped: false,
         wrappers: None,
     }
 }

@@ -62,6 +62,8 @@ pub struct Options<'s, 'a> {
     pub owners: Option<&'s Owners>,
     /// Class names of styles compiled elsewhere in the graph, by style identity.
     pub style_classes: Option<&'s FxHashMap<Arc<str>, Arc<str>>>,
+    /// Leaves both source maps empty, for hosts that read none.
+    pub unmapped: bool,
     /// Exported wrapper folds of imported source modules, by import specifier.
     pub wrappers: Option<&'s wrappers::Imports>,
     /// Default CSS representation for styles without their own mode.
@@ -84,13 +86,21 @@ pub struct Options<'s, 'a> {
     pub referenced: Option<&'s FxHashSet<Arc<str>>>,
     /// Emits the color-scheme selection classes. Defaults to the module's own scheme helpers.
     pub schemes: Option<bool>,
-    /// Local names of imports whose modules finish evaluating before this one, so reads of
-    /// their definitions never throw.
-    pub settled: Option<&'s FxHashSet<Arc<str>>>,
+    /// What a graph knows to finish evaluating before other code reads it.
+    pub settled: Option<&'s Settled>,
     /// Separates generated token rules for independently loaded modules.
     pub shared: Option<Shared>,
     /// Complete module text.
-    pub source: &'a str,
+    pub source: &'a Arc<str>,
+}
+
+/// Evaluation order a graph proves, so reads of definitions never throw.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Settled {
+    /// Whether no import leads back to the module, so importers run after its whole body.
+    pub acyclic: bool,
+    /// Local names of imports whose modules finish evaluating before the module body runs.
+    pub imports: FxHashSet<Arc<str>>,
 }
 
 /// Defining calls of theme scopes, by scope key, in registration order.
@@ -1361,7 +1371,7 @@ pub fn compile<'a>(
 ) -> Result<Output> {
     let portable = !options.compiler;
     let module_id = options.module_id;
-    let source = options.source;
+    let source: &'a str = options.source;
     let typed = typed(module_id);
     let mut portable_names: FxHashMap<Arc<str>, Arc<str>> = FxHashMap::default();
 
@@ -1710,7 +1720,7 @@ pub fn compile<'a>(
                 outputs: &outputs,
                 parsed,
                 program,
-                settled: options.settled,
+                settled: options.settled.map(|settled| &settled.imports),
                 source,
             },
         )
@@ -1764,7 +1774,7 @@ pub fn compile<'a>(
         vars: (!vars.is_empty()).then_some(vars.as_slice()),
     };
     // Sorting moves every rule, so no position in the module's stylesheet survives for a map.
-    let sorted = units.as_ref().is_some_and(|units| units.sorted());
+    let unmapped_css = options.unmapped || units.as_ref().is_some_and(|units| units.sorted());
     let mut emitted = if let Some(units) = units {
         css::compile(&css_options, Some(units))?
     } else {
@@ -1955,7 +1965,7 @@ pub fn compile<'a>(
                 imports: options.wrappers,
                 recipes: &recipes,
                 runtime: &state.runtime,
-                settled: options.settled,
+                settled: options.settled.map(|settled| &settled.imports),
                 source,
                 strings: !shadowed,
                 taken: &taken,
@@ -2175,16 +2185,16 @@ pub fn compile<'a>(
     generator.runtime_import(&mut module, program, &state)?;
 
     let lines = Lines::new(source, &parsed.offsets);
-    let (css, css_map) = generator.css(
-        &walker.definitions,
-        &lines,
-        module_id,
-        (!vars.is_empty()).then_some(vars.as_slice()),
-    )?;
-    let css_map = if sorted {
-        EncodedSourceMap::default()
+    let css_map = if unmapped_css {
+        None
     } else {
-        css_map
+        Some(generator.css_map(
+            options.source,
+            &walker.definitions,
+            &lines,
+            module_id,
+            (!vars.is_empty()).then_some(vars.as_slice()),
+        )?)
     };
     // The module map writes its content from the source, so the map holds no copy.
     let map_options = MapOptions {
@@ -2192,17 +2202,32 @@ pub fn compile<'a>(
         include_content: false,
         source: Some(module_id),
     };
-    let (code, map) = if portable {
-        (
-            source.to_owned(),
-            MagicString::new(source).generate_map(&map_options),
-        )
+    let (code, map) = if options.unmapped {
+        let code = if portable {
+            source.to_owned()
+        } else {
+            module.text()
+        };
+
+        (code, EncodedSourceMap::default().to_json())
     } else {
-        module.finish(&map_options)
+        let (code, map) = if portable {
+            (
+                source.to_owned(),
+                MagicString::new(source).generate_map(&map_options),
+            )
+        } else {
+            module.finish(&map_options)
+        };
+
+        (
+            code,
+            write_module_map(&map, module_id, source, options.placeholder),
+        )
     };
-    let (css, css_map) = rewrite_namespaces(&css, &extracted.namespaces, css_map)?;
     let classes = generator.classes;
     let css::Output {
+        css,
         references,
         rules,
         shared,
@@ -2210,13 +2235,14 @@ pub fn compile<'a>(
         vars,
         ..
     } = emitted;
+    let (css, css_map) = rewrite_namespaces(css, &extracted.namespaces, css_map)?;
 
     Ok(Output {
         classes,
         code,
         css,
         css_map,
-        map: write_module_map(&map, module_id, source, options.placeholder),
+        map,
         references,
         rules,
         shared,
@@ -2280,18 +2306,18 @@ fn write_module_map(
 /// Rewrites namespace-sensitive selectors with declarations, composing the CSS map. Modules
 /// without namespaces keep their CSS and map.
 fn rewrite_namespaces(
-    css: &str,
+    css: String,
     namespaces: &[crate::web::internal::namespace::Definition],
-    map: EncodedSourceMap,
+    map: Option<EncodedSourceMap>,
 ) -> Result<(String, EncodedSourceMap)> {
     if namespaces.is_empty() || css.is_empty() {
-        return Ok((css.to_owned(), map));
+        return Ok((css, map.unwrap_or_default()));
     }
 
     let (css, rewritten) =
-        crate::compiler::internal::namespaces::rewrite(css, namespaces, Some(&map), true)?;
+        crate::compiler::internal::namespaces::rewrite(&css, namespaces, map.as_ref(), true)?;
 
-    Ok((css, rewritten.unwrap_or(map)))
+    Ok((css, rewritten.or(map).unwrap_or_default()))
 }
 
 fn check_portable(
@@ -2868,7 +2894,7 @@ struct Generator<'g, 'a> {
     /// Whether a module binding renames `Object` or `String`, which specialized selectors read.
     shadowed: bool,
     owners: Option<&'g Owners>,
-    settled: Option<&'g FxHashSet<Arc<str>>>,
+    settled: Option<&'g Settled>,
     style_classes: Option<&'g FxHashMap<Arc<str>, Arc<str>>>,
     emitted: &'g css::Output,
     extracted: &'g Extracted<'a>,
@@ -2893,7 +2919,8 @@ impl<'a> Generator<'_, 'a> {
 
     /// Whether an import's module finishes evaluating before this one.
     fn settled(&self, import: &str) -> bool {
-        self.settled.is_some_and(|settled| settled.contains(import))
+        self.settled
+            .is_some_and(|settled| settled.imports.contains(import))
     }
 
     /// Whether a known application always follows its definition's initialization, so its
@@ -4333,21 +4360,22 @@ impl<'a> Generator<'_, 'a> {
         Ok(())
     }
 
-    /// Renders the module stylesheet with module-scoped selectors and maps each rule, selector,
-    /// condition, and declaration to its authored location.
-    fn css(
+    /// Maps each rule, selector, condition, and declaration of the module stylesheet to its
+    /// authored location.
+    fn css_map(
         &self,
+        content: &Arc<str>,
         definitions: &FxHashMap<u32, &'a ObjectExpression<'a>>,
         lines: &Lines<'_>,
         module_id: &str,
         vars: Option<&[(Arc<str>, Scope)]>,
-    ) -> Result<(String, EncodedSourceMap)> {
+    ) -> Result<EncodedSourceMap> {
         let extracted = self.extracted;
         let emitted = self.emitted;
         let source = self.parsed.source;
         let mut map = GenMapping::new(Some(&format!("{module_id}.css")));
 
-        map.set_source_content(module_id, Some(source));
+        map.set_source_content(module_id, Some(Arc::clone(content)));
 
         // A rule's owner is the first call whose class list holds its class. When calls and
         // compiled styles align, that is the call of the style that created the rule.
@@ -4533,8 +4561,6 @@ impl<'a> Generator<'_, 'a> {
         let mut mapped_conditions: Vec<usize> = Vec::new();
         let mut condition_starts: Vec<usize> = Vec::new();
         let mut starts: Vec<usize> = Vec::new();
-        // Rules whose selector needs no rewrite stay borrowed from the emitted text.
-        let mut rules: Vec<Cow<'_, str>> = Vec::new();
         let mut openers: FxHashMap<usize, usize> = FxHashMap::default();
         let generated = |column: u32, line: usize| Position {
             column,
@@ -4582,14 +4608,13 @@ impl<'a> Generator<'_, 'a> {
             let name = unescape(rule.get(selector_start + 1..brace).unwrap_or_default());
 
             if let Some(owner) = linked_owners.get(&*name) {
-                map.set_source_content(&owner.module_id, Some(&owner.source));
+                map.set_source_content(&owner.module_id, Some(Arc::clone(&owner.source)));
                 map.add_mapping(&Mapping {
                     generated: generated(0, line),
                     name: Some(&owner.call.name),
                     original: Some(end_of(&owner.source, owner.call.start)),
                     source: Some(&owner.module_id),
                 });
-                rules.push(Cow::Borrowed(rule));
                 continue;
             }
 
@@ -4600,7 +4625,6 @@ impl<'a> Generator<'_, 'a> {
                     original: Some(lines.position(*start)),
                     source: Some(module_id),
                 });
-                rules.push(Cow::Borrowed(rule));
                 continue;
             }
 
@@ -4610,7 +4634,6 @@ impl<'a> Generator<'_, 'a> {
                 || scheme::CLASSES.iter().any(|(_, class)| *class == name)
             {
                 unmapped(&mut map, line);
-                rules.push(Cow::Borrowed(rule));
                 continue;
             }
 
@@ -4625,7 +4648,6 @@ impl<'a> Generator<'_, 'a> {
                             .any(|class| rule.contains(&format!(".{class}{{")))))
             {
                 unmapped(&mut map, line);
-                rules.push(Cow::Borrowed(rule));
                 continue;
             }
 
@@ -4636,7 +4658,6 @@ impl<'a> Generator<'_, 'a> {
                     original: Some(lines.position(call.start)),
                     source: Some(module_id),
                 });
-                rules.push(Cow::Borrowed(rule));
                 continue;
             }
 
@@ -4761,27 +4782,9 @@ impl<'a> Generator<'_, 'a> {
                 });
                 cursor = start + declaration_length(property);
             }
-
-            let authored_selector = rule.get(selector_start..brace).unwrap_or_default();
-
-            rules.push(if authored_selector.strip_prefix('.') == Some(&*escaped) {
-                Cow::Borrowed(rule)
-            } else {
-                Cow::Owned(format!(
-                    "{}.{escaped}{body}",
-                    rule.get(..selector_start).unwrap_or_default()
-                ))
-            });
         }
 
-        let rules = rules.join("\n");
-        let css = [prefix, rules.as_str()]
-            .into_iter()
-            .filter(|part| !part.is_empty())
-            .collect::<Vec<_>>()
-            .join("\n");
-
-        Ok((css, map.into_encoded_map()))
+        Ok(map.into_encoded_map())
     }
 }
 

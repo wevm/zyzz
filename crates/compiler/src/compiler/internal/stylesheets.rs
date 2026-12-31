@@ -455,7 +455,7 @@ pub fn render(sections: &[Section]) -> Result<Rendered> {
         );
         let count = u32::try_from(css.split('\n').count()).unwrap_or(u32::MAX);
 
-        map.set_source_content(&section.source, section.content.as_deref());
+        map.set_source_content(&section.source, section.content.clone());
 
         for index in 0..count {
             map.add_mapping(&Mapping {

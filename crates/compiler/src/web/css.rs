@@ -1997,6 +1997,8 @@ fn run<'a>(
         }
     }
 
+    units.finish();
+
     if !compiler.diagnostics.is_empty() {
         return Err(Error::Css(std::mem::take(&mut compiler.diagnostics)));
     }

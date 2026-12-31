@@ -129,6 +129,13 @@ impl<'a> Edits<'a> {
         self.chunks().slice(start, end)
     }
 
+    /// Returns the generated text.
+    pub fn text(&self) -> String {
+        self.module
+            .as_ref()
+            .map_or_else(|| self.resolve(false).0, ToString::to_string)
+    }
+
     /// Returns the generated text and its version 3 source map with UTF-16 columns.
     pub fn finish(&self, options: &MapOptions<'_>) -> (String, SourceMap) {
         if let Some(module) = &self.module {

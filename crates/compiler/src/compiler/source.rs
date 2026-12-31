@@ -2040,6 +2040,21 @@ fn portable(module_id: &str) -> bool {
             .all(|part| !part.is_empty() && part != "." && part != "..")
 }
 
+/// Rejects a module identity that is not portable.
+pub(crate) fn validate(module_id: &str) -> Result<()> {
+    if portable(module_id) {
+        return Ok(());
+    }
+
+    Err(Error::Extract(ExtractError::new(vec![Diagnostic {
+        code: Code::InvalidModule,
+        end: 0,
+        message: "Expected a portable package-relative module ID without absolute paths, backslashes, or traversal segments.".to_owned(),
+        source: Arc::from(module_id),
+        start: 0,
+    }])))
+}
+
 /// Strips `/\.[cm]?[jt]sx?$/` from a file name.
 fn stem(name: &str) -> &str {
     for extension in [
@@ -2133,18 +2148,9 @@ fn exported_style(
 /// literals, with every diagnostic. Other errors are the failures the TypeScript compiler
 /// rethrows, such as invalid configuration options.
 pub fn extract<'a>(allocator: &'a Allocator, options: &Options<'_, 'a>) -> Result<Extracted<'a>> {
+    validate(options.module_id)?;
+
     let module_id: Arc<str> = Arc::from(options.module_id);
-
-    if !portable(options.module_id) {
-        return Err(Error::Extract(ExtractError::new(vec![Diagnostic {
-            code: Code::InvalidModule,
-            end: 0,
-            message: "Expected a portable package-relative module ID without absolute paths, backslashes, or traversal segments.".to_owned(),
-            source: module_id,
-            start: 0,
-        }])));
-    }
-
     let namespace = namespace(options.module_id);
     let owned;
     let parsed = if let Some(parsed) = options.parsed {

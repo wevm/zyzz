@@ -83,13 +83,13 @@ fn parse_as<'a>(allocator: &'a Allocator, source: &'a str, source_type: SourceTy
         .parse();
     let program = allocator.alloc(parsed.program);
     // Counts only reserve capacity, so estimates from the source length replace the counting
-    // walk. Authored modules average more than four bytes per node.
+    // walk. Few authored modules exceed them, and memory beyond them would hold nothing.
     let length = u32::try_from(source.len()).unwrap_or(u32::MAX);
     let stats = Stats::new(
-        length / 4 + 16,
-        length / 128 + 4,
-        length / 64 + 16,
-        length / 16 + 16,
+        length / 5 + 8,
+        length / 64 + 4,
+        length / 48 + 8,
+        length / 40 + 8,
     );
     // Scope resolution reads declaring nodes and node scopes from the node store.
     let semantic = SemanticBuilder::new()

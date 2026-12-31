@@ -11,6 +11,7 @@ pub mod literal;
 pub mod query;
 pub mod recipe;
 pub mod rule_reference;
+pub mod schedule;
 pub mod scheme;
 pub mod shorthands;
 pub mod strings;

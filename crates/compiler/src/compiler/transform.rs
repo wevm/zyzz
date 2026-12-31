@@ -3248,6 +3248,14 @@ impl<'a> Generator<'_, 'a> {
                 .map(|call| (call.start, call.end))
                 .collect(),
         );
+        // A composition that flattens a conditional one passes its applications to the helper.
+        let flattened: FxHashSet<u32> = extracted
+            .calls
+            .iter()
+            .flat_map(|call| call.runtime_composition.iter().flatten())
+            .filter(|input| input.known.is_none())
+            .filter_map(|input| input.application_start)
+            .collect();
         // Arguments of rewritten compositions that follow initialization read nothing at runtime.
         // A contained composition is never rewritten, so its arguments keep their reads.
         let settled: FxHashSet<u32> = extracted
@@ -3267,6 +3275,7 @@ impl<'a> Generator<'_, 'a> {
                     .filter_map(|input| input.application_start)
                     .chain(call.composition_settled.iter().copied())
             })
+            .filter(|start| !flattened.contains(start))
             .collect();
         // Definitions read only through folded applications need no class list of their own. True
         // marks definitions whose every read follows initialization.
@@ -3433,6 +3442,7 @@ impl<'a> Generator<'_, 'a> {
                     if let (Some(known), Some(start)) = (known, input.application_start)
                         && known.import.is_some()
                         && self.initialized(known)
+                        && !flattened.contains(&start)
                     {
                         let end = start + u32::try_from(known.callee.len()).unwrap_or(u32::MAX);
 

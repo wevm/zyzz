@@ -3303,6 +3303,87 @@ namespace styles {
 })
 
 describe('create', () => {
+  test('an outer cx call applies the inputs of a conditional one', async () => {
+    const imports = {
+      'app/index.ts': { './shared.js': 'app/shared.ts', zyzz: null },
+      'app/shared.ts': { zyzz: null },
+    }
+    const definitions = `namespace styles {
+  export const card = style({ color: 'red' })
+  export const wide = style({ width: '9px' })
+}`
+    const render = async (declaration: string) => {
+      const { modules } = Graph.compile({
+        imports,
+        modules: {
+          'app/index.ts': `import { cx, style } from 'zyzz'
+import { shared } from './shared.js'
+${declaration}
+${definitions}`,
+          'app/shared.ts': `import { style } from 'zyzz'
+export const shared = style({ height: '9px' })`,
+        },
+      })
+      const bundle = await Esbuild.build({
+        alias: { 'zyzz/runtime': Path.resolve('src/runtime/index.ts') },
+        bundle: true,
+        format: 'cjs',
+        plugins: [
+          {
+            name: 'modules',
+            setup(build) {
+              build.onResolve({ filter: /^\.\/shared\.js$/ }, () => ({
+                namespace: 'modules',
+                path: 'app/shared.ts',
+              }))
+              build.onLoad({ filter: /./, namespace: 'modules' }, (module) => ({
+                contents: modules[module.path]!.code,
+                loader: 'ts',
+                resolveDir: process.cwd(),
+              }))
+            },
+          },
+        ],
+        stdin: {
+          contents: modules['app/index.ts']!.code,
+          loader: 'ts',
+          resolveDir: process.cwd(),
+        },
+        write: false,
+      })
+      const module = {
+        exports: {} as { render: (on: boolean) => { className: string } },
+      }
+
+      new Function('module', 'exports', bundle.outputFiles[0]!.text)(
+        module,
+        module.exports,
+      )
+
+      return [true, false].map((on) => module.exports.render(on).className)
+    }
+    const expression =
+      'cx(cx(styles.card(), on && styles.wide(), on && shared()), styles.card())'
+
+    expect(await render(`export const render = (on: boolean) => ${expression}`))
+      .toMatchInlineSnapshot(`
+        [
+          "z_8dA_Xs5 z_8dA_Xs6 z_8dA_Xs3 z_8dA_Xs4 z-style-eU4UMH-shared",
+          "z_8dA_Xs5 z_8dA_Xs6",
+        ]
+      `)
+    expect(
+      await render(
+        `export function render(on: boolean) { return ${expression} }`,
+      ),
+    ).toMatchInlineSnapshot(`
+      [
+        "z_8dA_Xs5 z_8dA_Xs6 z_8dA_Xs3 z_8dA_Xs4 z-style-eU4UMH-shared",
+        "z_8dA_Xs5 z_8dA_Xs6",
+      ]
+    `)
+  })
+
   test('refolds imported applications after their definition changes', () => {
     const compiler = Graph.create()
     const modules = {

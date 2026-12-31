@@ -2887,7 +2887,7 @@ namespace styles {
     // The importer holds the badge's class names, so the badge module itself is dropped.
     const { config, root } = await create({
       'badge.ts': `import { style } from 'zyzz'
-export const badge = style({ color: 'green', '@media (min-width: 1px)': { color: 'blue' } })
+export const badge = style({ color: 'green', '@supports selector(.enabled)': { color: 'blue' } })
 export const retired = style({ color: 'orange' })
 `,
       'index.html': `<main id="root"></main><script type="module" src="/main.tsx"></script>`,
@@ -2931,7 +2931,7 @@ export const unused = style({ color: 'purple' })
           .join('\n'),
       ).toMatchInlineSnapshot(`
         ".z_-QO1070{color:green;}
-        @media (min-width: 1px){.z_-QO1071{color:blue;}}"
+        @supports selector(.enabled){.z_-QO1071{color:blue;}}"
       `)
     } finally {
       await Fs.rm(root, { recursive: true, force: true })

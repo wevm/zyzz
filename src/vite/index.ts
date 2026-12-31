@@ -409,7 +409,8 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
     let named: Set<string> | undefined
 
     function mentions(rule: string) {
-      const name = /\.([a-z_][\w-]*)/i.exec(rule)?.[1]
+      // Conditions around the rule can name authored classes, as in `@supports selector(.a)`.
+      const name = /^(?:@[^{]*\{)*(?:[\w-]+\|\*)?\.([\w-]+)/.exec(rule)?.[1]
       if (name === undefined) return true
 
       named ??= new Set(

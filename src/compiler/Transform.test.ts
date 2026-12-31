@@ -3553,16 +3553,18 @@ export const button=variants({base:{display:'flex'},variants:{active:{false:{opa
     })
 
     test('folds recipe and dynamic applications spread alone onto elements and erases their definitions', async () => {
-      const source = `import { style, variants } from 'zyzz'
+      const source = `import { cx, style, variants } from 'zyzz'
 type Props = { active: boolean; tone?: 'loud' | 'quiet' | null | undefined; width: \`\${number}px\` }
 export const App = ({ active, tone, width }: Props) => <main>
 <button id="first" {...styles.button({ active, tone })} />
 <button id="second" {...styles.button({ active: !active, tone: 'loud' })} />
 <div id="bar" {...styles.bar({ width })} />
+<button id="third" {...cx(styles.button({ active: width === '10px', tone }), styles.flush())} />
 </main>
 namespace styles {
 export const button=variants({base:{display:'flex'},variants:{active:{false:{opacity:0.5},true:{}},tone:{loud:{color:'red'},quiet:{color:'gray'}}},defaultVariants:{tone:'quiet'}})
 export const bar=style((values:{width:\`\${number}px\`})=>({width:values.width}))
+export const flush=style({padding:'0px'})
 }`
       const output = Transform.compile({ moduleId: 'App.tsx', source })
 
@@ -3574,6 +3576,7 @@ export const bar=style((values:{width:\`\${number}px\`})=>({width:values.width})
         <button id="first" {...({className:"z_l0kPgl0 z_l0kPgl1 z_l0kPgl2","data-active":(active)==null?void 0:String(active),"data-tone":(tone)===void 0?"quiet":(tone)===null?void 0:String(tone)})} />
         <button id="second" {...({className:"z_l0kPgl0 z_l0kPgl1 z_l0kPgl2","data-active":String(!active),"data-tone":"loud"})} />
         <div id="bar" {...({className:"z_l0kPgl3",style:{"width":(width)||"unset"}})} />
+        <button id="third" {...({className:"z_l0kPgl5 z_l0kPgl6 z_l0kPgl7 z_l0kPgl8 z_l0kPgl9","data-active":String(width === '10px'),"data-tone":(tone)===void 0?"quiet":(tone)===null?void 0:String(tone)})} />
         </main>
         "
       `)
@@ -3610,12 +3613,12 @@ export const bar=style((values:{width:\`\${number}px\`})=>({width:values.width})
       expect(
         render({ active: true, tone: undefined, width: '10px' }),
       ).toMatchInlineSnapshot(
-        `"<main><button id="first" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="true" data-tone="quiet"></button><button id="second" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="false" data-tone="loud"></button><div id="bar" class="z_l0kPgl3" style="width:10px"></div></main>"`,
+        `"<main><button id="first" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="true" data-tone="quiet"></button><button id="second" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="false" data-tone="loud"></button><div id="bar" class="z_l0kPgl3" style="width:10px"></div><button id="third" class="z_l0kPgl5 z_l0kPgl6 z_l0kPgl7 z_l0kPgl8 z_l0kPgl9" data-active="true" data-tone="quiet"></button></main>"`,
       )
       expect(
         render({ active: false, tone: null, width: '20px' }),
       ).toMatchInlineSnapshot(
-        `"<main><button id="first" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="false"></button><button id="second" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="true" data-tone="loud"></button><div id="bar" class="z_l0kPgl3" style="width:20px"></div></main>"`,
+        `"<main><button id="first" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="false"></button><button id="second" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="true" data-tone="loud"></button><div id="bar" class="z_l0kPgl3" style="width:20px"></div><button id="third" class="z_l0kPgl5 z_l0kPgl6 z_l0kPgl7 z_l0kPgl8 z_l0kPgl9" data-active="false"></button></main>"`,
       )
 
       const browser = await chromium.launch()
@@ -3657,6 +3660,12 @@ export const bar=style((values:{width:\`\${number}px\`})=>({width:values.width})
               "rgb(0, 0, 0)",
               "1",
               "30px",
+            ],
+            [
+              "third",
+              "rgb(128, 128, 128)",
+              "0.5",
+              "4px",
             ],
           ]
         `)

@@ -187,6 +187,29 @@ pub fn reorderable(
     }
 }
 
+/// The type of an expression that always evaluates to a string or a boolean, whatever its operands
+/// do. `Some(true)` marks a string.
+pub fn scalar(expression: &Expression<'_>) -> Option<bool> {
+    match unwrap(expression) {
+        Expression::BinaryExpression(binary) => (binary.operator.is_equality()
+            || binary.operator.is_compare()
+            || binary.operator.is_relational())
+        .then_some(false),
+        Expression::BooleanLiteral(_) => Some(false),
+        Expression::ConditionalExpression(conditional) => {
+            Some(scalar(&conditional.consequent)? & scalar(&conditional.alternate)?)
+        }
+        Expression::ParenthesizedExpression(inner) => scalar(&inner.expression),
+        Expression::StringLiteral(_) | Expression::TemplateLiteral(_) => Some(true),
+        Expression::UnaryExpression(unary) => match unary.operator {
+            UnaryOperator::Delete | UnaryOperator::LogicalNot => Some(false),
+            UnaryOperator::Typeof => Some(true),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// Removes `as`, `satisfies`, non-null, and angle-bracket assertions.
 pub fn unwrap<'b, 'a>(mut node: &'b Expression<'a>) -> &'b Expression<'a> {
     loop {

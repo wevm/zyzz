@@ -3376,6 +3376,131 @@ export const card = style({ color: ${index % 16 === 9 ? 'missing' : `'red'`}, pa
       )
   })
 
+  test('functions hold plain class strings once no import cycle can reach the module', () => {
+    const styles = `namespace styles {
+  export const card = style({ color: 'red' })
+  export const label = style({ color: 'blue' })
+}`
+    const card = `import { cx, style } from 'zyzz'
+export function Card() {
+  return [styles.card(), cx(styles.card(), styles.label())]
+}
+${styles}`
+    const compile = (
+      modules: Readonly<Record<string, string>>,
+      imports: Readonly<
+        Record<string, Readonly<Record<string, null | string>>>
+      >,
+    ) => Graph.compile({ imports, modules }).modules['app/card.ts']!.code
+
+    expect(
+      compile(
+        {
+          'app/card.ts': card,
+          'app/main.ts': `import { Card } from './card.js'
+Card()`,
+        },
+        {
+          'app/card.ts': { zyzz: null },
+          'app/main.ts': { './card.js': 'app/card.ts' },
+        },
+      ),
+    ).toMatchInlineSnapshot(`
+      "
+      export function Card() {
+        return [({className:"z_rnRBDm0"}), ({className:"z_rnRBDm2 z_rnRBDm3"})]
+      }
+      "
+    `)
+    // A cycle can call the function while its definitions are uninitialized.
+    expect(
+      compile(
+        {
+          'app/card.ts': `import './main.js'
+${card}`,
+          'app/main.ts': `import { Card } from './card.js'
+Card()`,
+        },
+        {
+          'app/card.ts': { './main.js': 'app/main.ts', zyzz: null },
+          'app/main.ts': { './card.js': 'app/card.ts' },
+        },
+      ),
+    ).toMatchInlineSnapshot(`
+      "
+      import { Props as __zyzzProps } from 'zyzz/runtime';
+      import './main.js'
+
+      export function Card() {
+        return [(styles.card?{className:"z_rnRBDm0"}:styles.card()), ((styles.card as unknown)?((styles.label as unknown)?({className:"z_rnRBDm2 z_rnRBDm3"}):styles.label()):styles.card())]
+      }
+      namespace styles {
+        export const card = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm0"})
+        export const label = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm1"})
+      }"
+    `)
+    // So can a statement that runs before them.
+    expect(
+      compile(
+        { 'app/card.ts': card.replace('\nnamespace', '\nCard()\nnamespace') },
+        { 'app/card.ts': { zyzz: null } },
+      ),
+    ).toMatchInlineSnapshot(`
+      "
+      import { Props as __zyzzProps } from 'zyzz/runtime';
+
+      export function Card() {
+        return [(styles.card?{className:"z_rnRBDm0"}:styles.card()), ((styles.card as unknown)?((styles.label as unknown)?({className:"z_rnRBDm2 z_rnRBDm3"}):styles.label()):styles.card())]
+      }
+      Card()
+      namespace styles {
+        export const card = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm0"})
+        export const label = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm1"})
+      }"
+    `)
+    // An unresolved project import may lead back to the module.
+    expect(
+      compile(
+        {
+          'app/card.ts': `import './generated.js'
+${card}`,
+        },
+        { 'app/card.ts': { './generated.js': null, zyzz: null } },
+      ),
+    ).toMatchInlineSnapshot(`
+      "
+      import { Props as __zyzzProps } from 'zyzz/runtime';
+      import './generated.js'
+
+      export function Card() {
+        return [(styles.card?{className:"z_rnRBDm0"}:styles.card()), ((styles.card as unknown)?((styles.label as unknown)?({className:"z_rnRBDm2 z_rnRBDm3"}):styles.label()):styles.card())]
+      }
+      namespace styles {
+        export const card = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm0"})
+        export const label = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm1"})
+      }"
+    `)
+    // Packages and assets cannot.
+    expect(
+      compile(
+        {
+          'app/card.ts': `import './reset.css'
+import 'react'
+${card}`,
+        },
+        { 'app/card.ts': { './reset.css': null, react: null, zyzz: null } },
+      ),
+    ).toMatchInlineSnapshot(`
+      "import './reset.css'
+      import 'react'
+
+      export function Card() {
+        return [({className:"z_rnRBDm0"}), ({className:"z_rnRBDm2 z_rnRBDm3"})]
+      }
+      "
+    `)
+  })
+
   test('source text may hold NUL characters', () => {
     const source = `import { style } from 'zyzz'
 export const label = 'a\0b'
@@ -3402,6 +3527,118 @@ export const card = style({ color: 'red' })`
 })
 
 describe('create', () => {
+  test('cx folds a recipe input into props while its choices keep their order', async () => {
+    const source = (
+      choices: string,
+    ) => `import { cx, style, variants } from 'zyzz'
+type Input = { alpha: number; name?: 'lg' | 'sm' | null | undefined; width: string }
+export function apply(input: Input, name = input.name) {
+  return cx(styles.card(${choices}), styles.flush())
+}
+namespace styles {
+  export const card = variants({
+    base: { color: 'red', padding: '8px' },
+    variants: {
+      active: { false: { opacity: 0.5 }, true: {} },
+      size: { lg: { width: '75px' }, sm: { width: '25px' } },
+    },
+    defaultVariants: { active: true, size: 'sm' },
+  })
+  export const flush = style({ paddingBottom: '0px' })
+}`
+    const compile = (choices: string) =>
+      Graph.compile({ modules: { 'app/card.ts': source(choices) } }).modules[
+        'app/card.ts'
+      ]!
+    const run = async (code: string, inputs: readonly object[]) => {
+      const bundle = await Esbuild.build({
+        alias: { 'zyzz/runtime': Path.resolve('src/runtime/index.ts') },
+        bundle: true,
+        format: 'cjs',
+        stdin: { contents: code, loader: 'ts', resolveDir: process.cwd() },
+        write: false,
+      })
+      const module = {
+        exports: {} as { apply: (input: object) => Record<string, unknown> },
+      }
+
+      new Function('module', 'exports', bundle.outputFiles[0]!.text)(
+        module,
+        module.exports,
+      )
+
+      return inputs.map((input) => {
+        const { className: _className, ...attributes } =
+          module.exports.apply(input)
+
+        return attributes
+      })
+    }
+
+    // Comparisons and conditionals of member reads evaluate once each, in definition order.
+    const members = compile(
+      "{ active: input.alpha === 1, size: input.width === '25px' ? 'sm' : 'lg' }",
+    )
+
+    expect(members.code).toMatchInlineSnapshot(`
+      "
+      type Input = { alpha: number; name?: 'lg' | 'sm' | null | undefined; width: string }
+      export function apply(input: Input, name = input.name) {
+        return ({className:"z_rnRBDm5 z_rnRBDm6 z_rnRBDm7 z_rnRBDm8 z_rnRBDm9 z_rnRBDma","data-active":String(input.alpha === 1),"data-size":(input.width === '25px' ? 'sm' : 'lg')})
+      }
+      "
+    `)
+    expect(
+      await run(members.code, [
+        { alpha: 1, width: '25px' },
+        { alpha: 0, width: '75px' },
+      ]),
+    ).toMatchInlineSnapshot(`
+      [
+        {
+          "data-active": "true",
+          "data-size": "sm",
+        },
+        {
+          "data-active": "false",
+          "data-size": "lg",
+        },
+      ]
+    `)
+
+    // A binding can be null, which omits the attribute, so the props keep their helper.
+    const binding = compile('{ size: name }')
+
+    expect(binding.code.includes('zyzz/runtime')).toMatchInlineSnapshot(`true`)
+    expect(await run(binding.code, [{ name: 'lg' }, {}, { name: null }]))
+      .toMatchInlineSnapshot(`
+      [
+        {
+          "data-active": "true",
+          "data-size": "lg",
+        },
+        {
+          "data-active": "true",
+          "data-size": "sm",
+        },
+        {
+          "data-active": "true",
+        },
+      ]
+    `)
+
+    // The selector reads `active` first, so these reads would change places.
+    expect(
+      compile(
+        "{ size: input.width === '25px' ? 'sm' : 'lg', active: input.alpha === 1 }",
+      ).code.includes('zyzz/runtime'),
+    ).toMatchInlineSnapshot(`true`)
+    // The fold would read a member that can be empty more than once.
+    expect(
+      compile('{ size: input.name }').code.includes('zyzz/runtime'),
+    ).toMatchInlineSnapshot(`true`)
+  })
+
   test('an outer cx call applies the inputs of a conditional one', async () => {
     const imports = {
       'app/index.ts': { './shared.js': 'app/shared.ts', zyzz: null },

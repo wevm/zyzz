@@ -94,6 +94,8 @@ pub struct RuntimeInput {
 /// The reads a statically known composition argument keeps once its application is skipped.
 #[derive(Clone, Debug)]
 pub struct KnownInput {
+    /// Whether the callee read drops once a graph proves that no import cycle holds the module.
+    pub acyclic: bool,
     /// Authored callee, read for truthiness so initialization failures still throw.
     pub callee: Arc<str>,
     /// Left operand of a conditional `&&` argument.
@@ -139,6 +141,9 @@ pub struct Call<'a> {
     pub composition_case: bool,
     /// Names of precompiled presence alternatives in bitmask order.
     pub composition_cases: Option<Vec<Arc<str>>>,
+    /// For each binding read, the start of its application when the read drops once a graph
+    /// proves that no import cycle holds the module.
+    pub composition_hoisted: Vec<Option<u32>>,
     /// Starts of a compile-time composition's input applications that keep no guard, since
     /// they always follow their definition's initialization.
     pub composition_settled: Vec<u32>,

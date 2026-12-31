@@ -28,6 +28,9 @@ use crate::compiler::source::Call;
 /// One application of a definition without arguments or with a `className` override alone.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Application {
+    /// Whether every evaluation follows the definition's initialization unless an importer in a
+    /// cycle with the module calls one of its hoisted functions.
+    pub acyclic: bool,
     /// End of the callee expression.
     pub callee_end: u32,
     /// The override value of a `{ className: value }` argument.
@@ -71,8 +74,24 @@ pub struct Bound<'a> {
 pub struct Bounds<'a> {
     /// Bound applications by definition name, in candidate order.
     pub applications: FxHashMap<Arc<str>, Vec<Bound<'a>>>,
+    /// Applications with an object literal that another call takes as an argument, by definition
+    /// name.
+    pub arguments: FxHashMap<Arc<str>, Vec<Composed<'a>>>,
     /// Definitions that some read applies other than as a bound application.
     pub partial: FxHashSet<Arc<str>>,
+}
+
+/// One application of a definition with an object literal, as a direct argument of another call.
+#[derive(Clone, Copy, Debug)]
+pub struct Composed<'a> {
+    /// Whether every evaluation follows the definition's initialization.
+    pub initialized: bool,
+    /// Start of the call that takes the application.
+    pub outer: u32,
+    /// Start of the application.
+    pub start: u32,
+    /// The authored values.
+    pub values: &'a ObjectExpression<'a>,
 }
 
 /// The value of an application's only argument property, `className`.
@@ -127,6 +146,8 @@ pub struct Definitions {
 /// Options for [`create`].
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Options {
+    /// Whether no import leads back to the module, so importers run after its whole body.
+    pub acyclic: bool,
     /// Whether recipes, dynamic styles, and applications with arguments count as applications.
     pub dynamic: bool,
     /// Whether applications of exported top-level definitions count as applications.
@@ -157,8 +178,8 @@ struct Candidate<'c, 'a> {
 /// What a lexical read is nested in.
 #[derive(Clone, Copy)]
 struct Read<'a> {
-    /// The values object of a one-argument call spread alone onto a DOM element.
-    bound: Option<(&'a ObjectExpression<'a>, Span)>,
+    /// The values object of a one-argument call, and what takes the call's result.
+    bound: Option<(&'a ObjectExpression<'a>, Holder)>,
     /// Parent of the identifier.
     parent: Option<AstKind<'a>>,
     /// Parent of the identifier's member expression, when the parent is one.
@@ -172,11 +193,23 @@ struct Read<'a> {
     timing: Timing,
 }
 
+/// What takes the result of a one-argument call.
+#[derive(Clone, Copy)]
+enum Holder {
+    /// The call that starts at an offset, as an argument.
+    Call(u32),
+    /// A JSX spread attribute, alone on a DOM element.
+    Spread(Span),
+}
+
 /// When a read evaluates relative to the module body.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Timing {
-    /// In a function declaration, class, or namespace, whose body can run before its statement.
+    /// In a namespace, whose body can run before a later statement.
     Deferred,
+    /// In a function declaration or class outside namespaces, which module code or an importer
+    /// in a cycle can call before its statement.
+    Hoisted,
     /// At its position in the module body.
     Immediate,
     /// In an arrow or function expression outside namespaces, which runs only once module code
@@ -759,7 +792,8 @@ impl Walker<'_, '_> {
                 Some(AstKind::Function(function)) if function.is_expression() && !namespaced => {
                     Timing::Lazy
                 }
-                Some(_) => Timing::Deferred,
+                Some(_) if namespaced => Timing::Deferred,
+                Some(_) => Timing::Hoisted,
             };
             let read = Read {
                 bound: bound(&self.ancestors),
@@ -915,12 +949,13 @@ fn spread_of(kind: Option<AstKind<'_>>, call: Span) -> Option<Span> {
 
 impl<'c, 'a> Applications<'c, 'a> {
     /// Whether a read always evaluates after the candidate initializes. A read in a function
-    /// expression qualifies when no statement up to the declaration can call functions, since
-    /// the function cannot run before that. Hoisted function declarations stay callable from
-    /// importers in a cycle, so their reads never qualify.
-    fn follows(&self, candidate: &Candidate<'c, 'a>, reference: &Read<'a>) -> bool {
+    /// qualifies when no statement up to the declaration can call functions, since the function
+    /// cannot run before that. Hoisted function declarations stay callable from importers in a
+    /// cycle, so their reads qualify only without one.
+    fn follows(&self, candidate: &Candidate<'c, 'a>, reference: &Read<'a>, acyclic: bool) -> bool {
         match reference.timing {
             Timing::Deferred => false,
+            Timing::Hoisted => acyclic && self.active > candidate.statement,
             Timing::Immediate => reference.span.start >= candidate.ready,
             Timing::Lazy => self.active > candidate.statement,
         }
@@ -993,14 +1028,17 @@ impl<'c, 'a> Applications<'c, 'a> {
                 continue;
             };
 
+            // A merged namespace can exist before the declaration that holds the member.
+            let sole = candidate.namespace.is_none()
+                || self.namespace_counts.get(&candidate.name) == Some(&1);
+
             applications.push(Application {
+                acyclic: sole && self.follows(candidate, reference, true),
                 callee_end: callee.end,
                 class_override,
                 class_read: class_read(span, read),
                 end: span.end,
-                initialized: self.follows(candidate, reference)
-                    && (candidate.namespace.is_none()
-                        || self.namespace_counts.get(&candidate.name) == Some(&1)),
+                initialized: sole && self.follows(candidate, reference, self.options.acyclic),
                 name: Arc::clone(&call.name),
                 spread: spread_of(read[0], span),
                 start: span.start,
@@ -1258,14 +1296,31 @@ impl<'c, 'a> Applications<'c, 'a> {
                             && (candidate.namespace.is_none()
                                 || self.namespace_counts.get(name) == Some(&1))
                     })
-                    .and_then(|(values, spread)| {
+                    .and_then(|(values, holder)| {
                         call_of(application, callee)
                             .filter(|call| call.arguments.len() == 1)
-                            .map(|call| (call.span, values, spread))
+                            .map(|call| (call.span, values, holder))
                     });
-                let Some((span, values, spread)) = span else {
+                let Some((span, values, holder)) = span else {
                     output.partial.insert(Arc::clone(&call.name));
                     continue;
+                };
+                let initialized = self.follows(candidate, reference, self.options.acyclic);
+                let spread = match holder {
+                    Holder::Call(outer) => {
+                        output
+                            .arguments
+                            .entry(Arc::clone(&call.name))
+                            .or_default()
+                            .push(Composed {
+                                initialized,
+                                outer,
+                                start: span.start,
+                                values,
+                            });
+                        continue;
+                    }
+                    Holder::Spread(spread) => spread,
                 };
 
                 output
@@ -1275,7 +1330,7 @@ impl<'c, 'a> Applications<'c, 'a> {
                     .push(Bound {
                         callee_end: callee.end,
                         end: span.end,
-                        initialized: self.follows(candidate, reference),
+                        initialized,
                         spread,
                         start: span.start,
                         values,
@@ -1432,9 +1487,9 @@ fn terminal(path: &[AstKind<'_>]) -> bool {
     }
 }
 
-/// The object literal of a one-argument application spread alone onto a DOM element, with the
-/// spread attribute.
-fn bound<'a>(path: &[AstKind<'a>]) -> Option<(&'a ObjectExpression<'a>, Span)> {
+/// The object literal of a one-argument application spread alone onto a DOM element or passed to
+/// another call, with what takes its result.
+fn bound<'a>(path: &[AstKind<'a>]) -> Option<(&'a ObjectExpression<'a>, Holder)> {
     let mut index = path.len().checked_sub(1)?;
     let mut node = path.get(index)?.span();
 
@@ -1459,8 +1514,12 @@ fn bound<'a>(path: &[AstKind<'a>]) -> Option<(&'a ObjectExpression<'a>, Span)> {
     }
 
     let spread_index = call_index.checked_sub(1)?;
-    let AstKind::JSXSpreadAttribute(spread) = *path.get(spread_index)? else {
-        return None;
+    let spread = match *path.get(spread_index)? {
+        AstKind::CallExpression(outer) if outer.callee.span() != call.span => {
+            return Some((&**values, Holder::Call(outer.span.start)));
+        }
+        AstKind::JSXSpreadAttribute(spread) => spread,
+        _ => return None,
     };
 
     (spread.argument.span() == call.span
@@ -1468,7 +1527,7 @@ fn bound<'a>(path: &[AstKind<'a>]) -> Option<(&'a ObjectExpression<'a>, Span)> {
             spread_index.checked_sub(1).and_then(|at| path.get(at)),
             spread.span,
         ))
-    .then_some((&**values, spread.span))
+    .then_some((&**values, Holder::Spread(spread.span)))
 }
 
 /// Matches `^class(?:Name)?$`.

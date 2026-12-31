@@ -102,8 +102,8 @@ describe('CSS Output examples', () => {
       ]
     `)
     expect(
-      output.modules['CompactCard.tsx']!.code.includes('zyzz/runtime'),
-    ).toMatchInlineSnapshot('true')
+      output.modules['CompactCard.tsx']!.code.includes('cx('),
+    ).toMatchInlineSnapshot('false')
   })
 
   test('compiles the independent config example', () => {

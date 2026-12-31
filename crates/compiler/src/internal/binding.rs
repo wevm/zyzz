@@ -80,5 +80,5 @@ pub fn accepts(domain: Domain, property: &str) -> bool {
     }
 
     binding_domains::properties(domain.as_str())
-        .is_some_and(|properties| properties.contains(&property))
+        .is_some_and(|mut properties| properties.any(|candidate| candidate == property))
 }

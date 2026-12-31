@@ -508,7 +508,10 @@ pub fn resolve(value: &Data, property: &str, theme: &theme::Definition) -> Data 
         _ => return value.clone(),
     };
     let data = &theme.metadata;
-    let categories = groups::property_groups(property).unwrap_or_default();
+    let categories: Vec<&str> = groups::property_groups(property)
+        .into_iter()
+        .flatten()
+        .collect();
 
     if data.contract.variable_set {
         // The first match in a stable sort by category rank is the earliest match of the lowest
@@ -601,7 +604,9 @@ pub fn mapped(theme: &theme::Definition, property: &str) -> bool {
             let applies = match targets {
                 Some(targets) => targets.iter().any(|target| &**target == property),
                 None if data.contract.variable_set => {
-                    groups.is_some_and(|categories| categories.contains(&category))
+                    groups
+                        .clone()
+                        .is_some_and(|mut categories| categories.any(|name| name == category))
                 }
                 None => accepts(category, property),
             };

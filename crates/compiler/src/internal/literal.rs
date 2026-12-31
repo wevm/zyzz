@@ -112,7 +112,7 @@ fn rule_keyword(rule: &Rule, folded: &str) -> bool {
 
     if rule.keywords.is_some_and(|keywords| {
         keywords
-            .iter()
+            .split('|')
             .any(|keyword| keyword.to_ascii_lowercase() == folded)
     }) {
         return true;
@@ -121,7 +121,7 @@ fn rule_keyword(rule: &Rule, folded: &str) -> bool {
     if rule.kind == Kind::Enum
         && rule.values.is_some_and(|values| {
             values
-                .iter()
+                .split('|')
                 .any(|keyword| keyword.to_ascii_lowercase() == folded)
         })
     {

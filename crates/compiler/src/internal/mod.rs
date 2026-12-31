@@ -13,6 +13,7 @@ pub mod recipe;
 pub mod rule_reference;
 pub mod scheme;
 pub mod shorthands;
+pub mod strings;
 pub mod targets;
 pub mod theme;
 pub mod token;

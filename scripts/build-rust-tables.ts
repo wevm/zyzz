@@ -59,9 +59,27 @@ function literal(value: string): string {
   return `"${value.replace(/[\\"]/g, (character) => `\\${character}`).replace(/[^\x20-\x7e]/g, (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`)}"`
 }
 
-/** Formats a string list as a static Rust slice. */
-function strings(values: Iterable<string>): string {
+/** Formats a short string list as a static Rust slice. */
+function slice(values: Iterable<string>): string {
   return `&[${[...values].map(literal).join(', ')}]`
+}
+
+/** Formats a string list as one Rust text, since loading an addon relocates every pointer. */
+function strings(values: Iterable<string>): string {
+  return `strings![${[...values].map(literal).join(', ')}]`
+}
+
+/** Formats sorted names as one Rust text that finds a name's position. */
+function sortedNames(values: Iterable<string>): string {
+  return `names![${[...values].map(literal).join(', ')}]`
+}
+
+/** Joins a table entry's string list into one Rust literal. */
+function joined(values: readonly string[]): string {
+  if (values.some((value) => value.includes('|')))
+    throw new Error(`A table string holds a separator: ${values.join(', ')}.`)
+
+  return literal(values.join('|'))
 }
 
 /** Sorts entries by key in byte order, which `binary_search` requires. */
@@ -85,6 +103,18 @@ function pascal(value: string): string {
   )
 }
 
+/** Rule fields the Rust compiler reads. Others describe types, which TypeScript checks. */
+const ruleFields = [
+  'auto',
+  'integer',
+  'keywords',
+  'max',
+  'min',
+  'negative',
+  'numeric',
+  'values',
+]
+
 /** Generates the literal property rule table with one struct shape for every kind. */
 function literalTable(): string {
   const rules = sorted(Object.entries(tables.Literal.rules)) as (readonly [
@@ -94,26 +124,20 @@ function literalTable(): string {
   const kinds = [
     ...new Set(rules.map(([, rule]) => rule.kind as string)),
   ].sort()
-  const fields = new Map<
-    string,
-    'bool' | 'number' | 'string' | 'strings' | 'groups'
-  >()
+  const fields = new Map<string, 'bool' | 'number' | 'strings'>()
 
   for (const [, rule] of rules)
     for (const [key, value] of Object.entries(rule)) {
-      if (key === 'kind') continue
+      if (!ruleFields.includes(key)) continue
 
       const type = (() => {
         if (typeof value === 'boolean') return 'bool' as const
         if (typeof value === 'number') return 'number' as const
-        if (typeof value === 'string') return 'string' as const
         if (
           Array.isArray(value) &&
           value.every((item) => typeof item === 'string')
         )
           return 'strings' as const
-        if (Array.isArray(value) && value.every(Array.isArray))
-          return 'groups' as const
         throw new Error(`Unsupported rule field ${key}.`)
       })()
       const previous = fields.get(key)
@@ -127,27 +151,42 @@ function literalTable(): string {
   )
   const rust = {
     bool: 'Option<bool>',
-    groups: "Option<&'static [&'static [&'static str]]>",
     number: 'Option<f64>',
-    string: "Option<&'static str>",
-    strings: "Option<&'static [&'static str]>",
+    strings: "Option<&'static str>",
   }
 
   function value(type: string, input: unknown): string {
     if (input === undefined) return 'None'
-    if (type === 'bool' || type === 'string')
-      return `Some(${type === 'string' ? literal(input as string) : String(input)})`
+    if (type === 'bool') return `Some(${String(input)})`
     if (type === 'number') {
       const number = input as number
       if (number === Number.POSITIVE_INFINITY) return 'Some(f64::INFINITY)'
       if (number === Number.NEGATIVE_INFINITY) return 'Some(f64::NEG_INFINITY)'
       return `Some(${Number.isInteger(number) ? `${number}.0` : String(number)})`
     }
-    if (type === 'strings') return `Some(${strings(input as string[])})`
-    return `Some(&[${(input as string[][]).map(strings).join(', ')}])`
+    return `Some(${joined(input as string[])})`
   }
 
+  // Many properties share a rule, so names refer to one copy of each.
+  const bodies = rules.map(
+    ([, rule]) =>
+      `Rule { ${names
+        .filter((field) => rule[field] !== undefined)
+        .map(
+          (field) =>
+            `${snake(field)}: ${value(fields.get(field)!, rule[field])}, `,
+        )
+        .join('')}..Rule::new(Kind::${pascal(rule.kind as string)}) }`,
+  )
+  const distinct = [...new Set(bodies)]
+  const aliases = sorted(
+    Object.entries(tables.Literal.aliases as Record<string, string>),
+  )
+
   return `${header}//! Literal property rules from \`src/internal/Literal.ts\`.
+
+use crate::internal::strings::{Names, Strings};
+use crate::{names, strings};
 
 /// The value domain of a literal property rule.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -164,7 +203,8 @@ ${kinds.map((kind) => `            Self::${pascal(kind)} => ${literal(kind)},`).
     }
 }
 
-/// A literal property rule. Absent fields are \`None\`, matching an omitted TypeScript key.
+/// A literal property rule. Absent fields are \`None\`, matching an omitted TypeScript key, and
+/// \`|\` separates listed keywords.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rule {
 ${names.map((name) => `    /// \`${name}\`\n    pub ${snake(name)}: ${rust[fields.get(name)!]},`).join('\n')}
@@ -182,60 +222,48 @@ ${names.map((name) => `            ${snake(name)}: None,`).join('\n')}
     }
 }
 
-/// Rules keyed by camelCase property name, sorted for binary search.
-pub static RULES: &[(&str, Rule)] = &[
-${rules
-  .map(
-    ([name, rule]) =>
-      `    (${literal(name)}, Rule { ${names
-        .filter((field) => rule[field] !== undefined)
-        .map(
-          (field) =>
-            `${snake(field)}: ${value(fields.get(field)!, rule[field])}, `,
-        )
-        .join('')}..Rule::new(Kind::${pascal(rule.kind as string)}) }),`,
-  )
-  .join('\n')}
+/// Distinct rules in the order that sorted properties first name them.
+static DISTINCT: &[Rule] = &[
+${distinct.map((body) => `    ${body},`).join('\n')}
 ];
+
+/// CamelCase property names, sorted for binary search.
+static NAMES: Names = ${sortedNames(rules.map(([name]) => name))};
+
+/// Positions in \`DISTINCT\`, in the order of \`NAMES\`.
+static RULES: &[u16] = &[${bodies.map((body) => distinct.indexOf(body)).join(', ')}];
 
 /// Rule names in \`Object.keys(Literal.rules)\` order, for scans whose first match is observable.
-pub static RULE_ORDER: &[&str] = ${strings(Object.keys(tables.Literal.rules))};
+pub static RULE_ORDER: Strings = ${strings(Object.keys(tables.Literal.rules))};
 
-/// Canonical conflict domains for legacy and vendor spellings, sorted for binary search.
-pub static ALIASES: &[(&str, &str)] = &[
-${sorted(Object.entries(tables.Literal.aliases as Record<string, string>))
-  .map(([name, target]) => `    (${literal(name)}, ${literal(target)}),`)
-  .join('\n')}
-];
+/// Legacy and vendor spellings, sorted for binary search.
+static ALIASES: Names = ${sortedNames(aliases.map(([name]) => name))};
+
+/// Canonical conflict domains, in the order of \`ALIASES\`.
+static TARGETS: Strings = ${strings(aliases.map(([, target]) => target))};
 
 /// CSS-wide keywords accepted by every property.
-pub static GLOBALS: &[&str] = ${strings(tables.Literal.globals)};
+pub static GLOBALS: &[&str] = ${slice(tables.Literal.globals)};
 
 /// Length units in authored order.
-pub static LENGTH_UNITS: &[&str] = ${strings(tables.Literal.lengthUnits)};
+pub static LENGTH_UNITS: &[&str] = ${slice(tables.Literal.lengthUnits)};
 
 /// Named colors in authored order.
-pub static NAMED_COLORS: &[&str] = ${strings(tables.Literal.namedColors)};
+pub static NAMED_COLORS: &[&str] = ${slice(tables.Literal.namedColors)};
 
 /// System colors in authored order.
-pub static SYSTEM_COLORS: &[&str] = ${strings(tables.Literal.systemColors)};
+pub static SYSTEM_COLORS: &[&str] = ${slice(tables.Literal.systemColors)};
 
 /// Looks up the rule for a camelCase property name.
 pub fn rule(property: &str) -> Option<&'static Rule> {
     RULES
-        .binary_search_by(|(name, _)| (*name).cmp(property))
-        .ok()
-        .and_then(|index| RULES.get(index))
-        .map(|(_, rule)| rule)
+        .get(NAMES.position(property)?)
+        .and_then(|rule| DISTINCT.get(usize::from(*rule)))
 }
 
 /// Looks up the canonical property for a legacy or vendor spelling.
 pub fn alias(property: &str) -> Option<&'static str> {
-    ALIASES
-        .binary_search_by(|(name, _)| (*name).cmp(property))
-        .ok()
-        .and_then(|index| ALIASES.get(index))
-        .map(|(_, target)| *target)
+    TARGETS.get(ALIASES.position(property)?)
 }
 `
 }
@@ -245,24 +273,25 @@ function listTable(options: {
   readonly description: string
   readonly entries: Iterable<readonly [string, readonly string[]]>
   readonly lookup: string
-  readonly name: string
 }): string {
+  const entries = sorted(options.entries)
+
   return `${header}//! ${options.description}
 
-/// Entries keyed by name, sorted for binary search. Lists keep authored order.
-pub static ${options.name}: &[(&str, &[&str])] = &[
-${sorted(options.entries)
-  .map(([name, values]) => `    (${literal(name)}, ${strings(values)}),`)
-  .join('\n')}
-];
+use std::str::Split;
+
+use crate::internal::strings::{Names, Strings};
+use crate::{names, strings};
+
+/// Names, sorted for binary search.
+static NAMES: Names = ${sortedNames(entries.map(([name]) => name))};
+
+/// Lists in the order of \`NAMES\`, each joined by \`|\` in authored order.
+static LISTS: Strings = strings![${entries.map(([, values]) => joined(values)).join(', ')}];
 
 /// Looks up the authored list for a name.
-pub fn ${options.lookup}(name: &str) -> Option<&'static [&'static str]> {
-    ${options.name}
-        .binary_search_by(|(key, _)| (*key).cmp(name))
-        .ok()
-        .and_then(|index| ${options.name}.get(index))
-        .map(|(_, values)| *values)
+pub fn ${options.lookup}(name: &str) -> Option<Split<'static, char>> {
+    Some(LISTS.get(NAMES.position(name)?)?.split('|'))
 }
 `
 }
@@ -273,14 +302,12 @@ const files = {
       'Binding kinds and the properties that accept them, from `src/internal/BindingDomains.ts`.',
     entries: Object.entries(tables.BindingDomains.properties),
     lookup: 'properties',
-    name: 'PROPERTIES',
   }),
   'cascade.rs': listTable({
     description:
       'Shorthands and the longhands they reset, from `src/internal/Cascade.ts`.',
     entries: Object.entries(tables.Cascade.shorthands),
     lookup: 'shorthand',
-    name: 'SHORTHANDS',
   }),
   'literal.rs': literalTable(),
   'mod.rs': `${header}//! Data tables generated from authoritative TypeScript modules.
@@ -296,7 +323,6 @@ pub mod token;
       'Ordered token category fallbacks for each property, from `src/internal/Token.ts`.',
     entries: Object.entries(tables.Token.propertyGroups),
     lookup: 'property_groups',
-    name: 'PROPERTY_GROUPS',
   }),
 }
 

@@ -210,7 +210,6 @@ fn normalize(value: &Data, mappings: Option<&Mappings>) -> Result<Arc<Definition
             Some(properties) => properties.iter().map(|property| &**property).collect(),
             None => RULE_ORDER
                 .iter()
-                .copied()
                 .filter(|property| token::accepts(category, property))
                 .collect(),
         };

@@ -157,6 +157,8 @@ pub fn call_with(operation: &str, input: &str, executor: Option<Executor>) -> St
         #[cfg(feature = "compiler")]
         "source.extract" => crate::compiler::internal::wire::extract(input),
         #[cfg(feature = "compiler")]
+        "source.scan" => handles::scan(input, executor).unwrap_or_else(|error| error_json(&error)),
+        #[cfg(feature = "compiler")]
         "transform.compile" => {
             // JSON text never holds a raw NUL, so a host can append the source after one and
             // pass it without escaping.

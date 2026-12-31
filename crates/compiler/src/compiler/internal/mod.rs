@@ -30,6 +30,7 @@ pub mod recipe_conditions;
 pub mod recipe_payloads;
 pub mod recipes;
 pub mod relative;
+pub(crate) mod scan;
 pub mod scope;
 pub mod selections;
 pub mod selectors;

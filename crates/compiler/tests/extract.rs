@@ -1179,3 +1179,85 @@ export const panel = style({ animationName: fade, selectors: { [`${card} &`]: { 
         "#);
     }
 }
+
+mod scan {
+    use super::{api, json};
+
+    /// Scans one module, whose text crosses after the JSON.
+    fn scan(id: &str, source: &str) -> String {
+        api::call(
+            "source.scan",
+            &format!("{}\0{source}", json!({ "modules": { id: 1 } })),
+        )
+    }
+
+    #[test]
+    fn imports_that_remain_at_runtime() {
+        insta::assert_snapshot!(
+            scan(
+                "a.tsx",
+                "'use client'\nimport type { T } from './types.js'\nimport { type U } from './types.js'\n\
+                 import './é.css'\nimport { type V, b } from './b.js'\nexport * from './c.js'\n\
+                 export { d } from './d.js'\nexport type { e } from './e.js'\nexport { type f } from './f.js'\n\
+                 export const load = () => [import('./lazy.js'), import(load)]\n",
+            ),
+            @r#"{"modules":{"a.tsx":{"imports":[["./é.css",85,101],["./b.js",102,136],["./c.js",137,159],["./d.js",160,186]],"dynamic":["./lazy.js"],"contributes":false,"interpolates":false,"prologue":12}}}"#
+        );
+    }
+
+    #[test]
+    fn contributions_and_interpolated_keys() {
+        // Shadowed, unread, and type-only imports call nothing.
+        insta::assert_snapshot!(
+            scan(
+                "a.ts",
+                "import { global, layers } from 'zyzz/web'\nimport { style } from 'zyzz'\n\
+                 import { type run } from './run.js'\nexport const a = (global: () => void) => global()\n\
+                 export const b = style({ color: 'red' })\nexport const c = { [`plain`]: layers }\n",
+            ),
+            @r#"{"modules":{"a.ts":{"imports":[["zyzz/web",0,41],["zyzz",42,70]],"dynamic":[],"contributes":false,"interpolates":false,"prologue":0}}}"#
+        );
+        insta::assert_snapshot!(
+            scan(
+                "a.ts",
+                "import { global } from 'zyzz/web'\nglobal({ body: { margin: 0 } })\n",
+            ),
+            @r#"{"modules":{"a.ts":{"imports":[["zyzz/web",0,33]],"dynamic":[],"contributes":true,"interpolates":false,"prologue":0}}}"#
+        );
+        insta::assert_snapshot!(
+            scan(
+                "a.ts",
+                "import { Config } from 'zyzz'\nConfig.create({})\nexport const a = { [`${b}:hover &`]: 1 }\n",
+            ),
+            @r#"{"modules":{"a.ts":{"imports":[["zyzz",0,29]],"dynamic":[],"contributes":false,"interpolates":true,"prologue":0}}}"#
+        );
+        insta::assert_snapshot!(
+            scan(
+                "a.ts",
+                "import { Config as C } from 'zyzz'\nexport const a = C.create({ 'layers': ['x'] })\n",
+            ),
+            @r#"{"modules":{"a.ts":{"imports":[["zyzz",0,34]],"dynamic":[],"contributes":true,"interpolates":false,"prologue":0}}}"#
+        );
+        insta::assert_snapshot!(
+            scan("a.ts", "import { rules } from './rules.js'\nrules()\n"),
+            @r#"{"modules":{"a.ts":{"imports":[["./rules.js",0,34]],"dynamic":[],"contributes":true,"interpolates":false,"prologue":0}}}"#
+        );
+    }
+
+    #[test]
+    fn incomplete_source() {
+        // TypeScript assertions fail as TSX and retry. Broken text yields no imports.
+        insta::assert_snapshot!(
+            scan("a.ts", "import { b } from './b.js'\nexport const c = <string>b\n"),
+            @r#"{"modules":{"a.ts":{"imports":[["./b.js",0,26]],"dynamic":[],"contributes":false,"interpolates":false,"prologue":0}}}"#
+        );
+        insta::assert_snapshot!(
+            scan("a.ts", "import { b } from './b.js'\nexport const = \n"),
+            @r#"{"modules":{"a.ts":{"imports":[],"dynamic":[],"contributes":false,"interpolates":false,"prologue":0}}}"#
+        );
+        insta::assert_snapshot!(
+            api::call("source.scan", r#"{"modules":{"a.ts":1}}"#),
+            @r#"{"error":{"name":"Error","message":"Malformed graph input: modules"}}"#
+        );
+    }
+}

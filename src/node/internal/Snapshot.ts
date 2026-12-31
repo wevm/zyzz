@@ -1,5 +1,6 @@
 /** Retains unchanged source text and syntax within an adapter instance. @module */
 import * as Fs from 'node:fs'
+import * as Scan from '../../compiler/internal/Scan.js'
 import * as Syntax from '../../compiler/internal/Syntax.js'
 
 /** Creates a source cache; resolution and directory discovery remain owned by the host. */
@@ -8,6 +9,7 @@ export function create() {
     string,
     { source: string; version: string | undefined }
   >()
+  const scans = new Map<string, { scan: Scan.Module; source: string }>()
   const syntax = new Map<
     string,
     { parsed: ReturnType<typeof Syntax.parse>; source: string }
@@ -25,10 +27,12 @@ export function create() {
   return {
     clear() {
       files.clear()
+      scans.clear()
       syntax.clear()
     },
     delete(file: string, moduleId: string) {
       files.delete(file)
+      scans.delete(moduleId)
       syntax.delete(moduleId)
     },
     parse,
@@ -73,8 +77,32 @@ export function create() {
       modules: Readonly<Record<string, string>>,
     ) {
       for (const file of files.keys()) if (!paths.has(file)) files.delete(file)
+      for (const id of scans.keys())
+        if (!Object.hasOwn(modules, id)) scans.delete(id)
       for (const id of syntax.keys())
         if (!Object.hasOwn(modules, id)) syntax.delete(id)
+    },
+    /** Scans one module, or returns the record of its unchanged text. */
+    scan(options: Syntax.parse.Options): Scan.Module {
+      const entry = scans.get(options.moduleId)
+      if (entry?.source === options.source) return entry.scan
+
+      const { moduleId, source } = options
+      const scan = Scan.modules({ [moduleId]: source })[moduleId]!
+
+      scans.set(moduleId, { scan, source })
+      return scan
+    },
+    /** Scans the changed modules together, which later calls of `scan` return. */
+    scanAll(modules: Readonly<Record<string, string>>) {
+      const changed = Object.fromEntries(
+        Object.entries(modules).filter(
+          ([id, source]) => scans.get(id)?.source !== source,
+        ),
+      )
+
+      for (const [id, scan] of Object.entries(Scan.modules(changed)))
+        scans.set(id, { scan, source: changed[id]! })
     },
   }
 }

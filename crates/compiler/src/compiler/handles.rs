@@ -31,7 +31,7 @@ use serde_json::Value;
 use crate::compiler::graph::{self, Compiled, Graph, Map, NativeOptions, Output, Resource};
 use crate::compiler::internal::edits::Edit;
 use crate::compiler::internal::stylesheets::Rendered;
-use crate::compiler::internal::{syntax, themes};
+use crate::compiler::internal::{scan, syntax, themes};
 use crate::compiler::{native, source, transform};
 use crate::data::Data;
 use crate::error::{Error, Result};
@@ -851,6 +851,29 @@ pub fn compile(input: &str, executor: Option<Executor>) -> Result<String> {
             written: None,
         },
     ))
+}
+
+/// Scans the imports and stylesheet signals of modules, whose texts cross as a graph's do.
+///
+/// # Errors
+///
+/// Returns malformed input.
+pub fn scan(input: &str, executor: Option<Executor>) -> Result<String> {
+    let (json, texts) = split(input);
+    let input: Value =
+        serde_json::from_str(json).map_err(|error| Error::Message(error.to_string()))?;
+    let mut stale = false;
+    let modules = strings(
+        input.get("modules"),
+        "modules",
+        None,
+        texts.into_iter().flat_map(|texts| texts.split('\0')),
+        &mut stale,
+    )?
+    .filter(|_| !stale)
+    .ok_or_else(|| malformed("modules"))?;
+
+    Ok(scan::modules(&modules, executor))
 }
 
 /// The records a graph's hosts read from its web modules.

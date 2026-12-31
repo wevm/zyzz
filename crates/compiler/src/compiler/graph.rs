@@ -69,7 +69,8 @@ type ImportTarget = (Vec<Arc<str>>, Option<usize>);
     reason = "Each flag is an independent host option."
 )]
 pub struct Options {
-    /// Lets modules reuse shared rule names from unrelated modules of this one graph.
+    /// Names shared rules by their content, for hosts that load the stylesheets of every module
+    /// together. Modules then share equal rules, and other graphs of a build name them alike.
     pub complete: bool,
     /// Rewrites authoring calls. `Some(false)` emits CSS for unchanged source.
     pub compiler: Option<bool>,
@@ -104,6 +105,10 @@ pub struct Options {
     pub reset: Option<Arc<str>>,
     /// Publishes variable scopes once with shared rules, for CSS-only hosts.
     pub shared: Option<Shared>,
+    /// The host sorts the shared rules of a `complete` graph by property, so declarations that a
+    /// sorted stylesheet keeps in order take a rule each. Module stylesheets then have no maps,
+    /// since sorting moves every rule.
+    pub sorted: bool,
 }
 
 /// The native target of a graph: every `Native.compile` option except the module identity and
@@ -4006,7 +4011,9 @@ impl Build<'_, '_> {
             // Hosts that compile a module within several graphs must name it the same in each,
             // so it may reuse only names its dependencies introduce.
             let visible = if options.complete {
-                Visibility::All
+                Visibility::Content {
+                    sorted: options.sorted,
+                }
             } else {
                 Visibility::Owners(self.closure(module_id, &mut closures))
             };

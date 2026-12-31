@@ -549,21 +549,21 @@ describe('zyzz', () => {
       // The consumer reuses the dependency's color rule, published once.
       expect(await Fs.readFile(Path.join(root, 'dist/zyzz.css'), 'utf8'))
         .toMatchInlineSnapshot(`
-        ".z_rnRBDm0 {
-          color: red;
-        }
+          ".zcred {
+            color: red;
+          }
 
-        .z_rnRBDm1 {
-          padding: 8px;
-        }
+          .zp8X {
+            padding: 8px;
+          }
 
-        .z_YiE3S91 {
-          padding: 4px;
-        }
+          .zp4X {
+            padding: 4px;
+          }
 
-        /*# sourceMappingURL=zyzz.css.map */
-        "
-      `)
+          /*# sourceMappingURL=zyzz.css.map */
+          "
+        `)
     } finally {
       await Fs.rm(root, { force: true, recursive: true })
     }

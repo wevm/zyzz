@@ -1763,6 +1763,8 @@ pub fn compile<'a>(
         styles: &styles,
         vars: (!vars.is_empty()).then_some(vars.as_slice()),
     };
+    // Sorting moves every rule, so no position in the module's stylesheet survives for a map.
+    let sorted = units.as_ref().is_some_and(|units| units.sorted());
     let mut emitted = if let Some(units) = units {
         css::compile(&css_options, Some(units))?
     } else {
@@ -2179,6 +2181,11 @@ pub fn compile<'a>(
         module_id,
         (!vars.is_empty()).then_some(vars.as_slice()),
     )?;
+    let css_map = if sorted {
+        EncodedSourceMap::default()
+    } else {
+        css_map
+    };
     // The module map writes its content from the source, so the map holds no copy.
     let map_options = MapOptions {
         hires: true,

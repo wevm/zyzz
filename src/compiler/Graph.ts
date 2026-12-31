@@ -73,8 +73,8 @@ export declare namespace compile {
     readonly [ThemeRules.shared]?: 'all' | 'defaults' | undefined
     /** Host entrypoints emit owned stylesheet effects without packed contracts. */
     readonly [Stylesheets.entry]?: string | undefined
-    /** Lets modules reuse shared rule names from unrelated modules of this one graph. */
-    readonly [ClassName.complete]?: boolean | undefined
+    /** Names shared rules by their content, for hosts that load every module's stylesheet together. */
+    readonly [ClassName.complete]?: boolean | 'sorted' | undefined
     /** Holds every module whose selectors may interpolate a style definition. */
     readonly [ClassName.references]?: boolean | undefined
     /** Leaves out per-module records and publishes only configuration catalogs as contracts. */

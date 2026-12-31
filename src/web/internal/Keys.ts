@@ -5,8 +5,10 @@
  */
 
 /**
- * Marks a graph compiled once with every module, whose stylesheets load together.
- * Only its modules may reuse names that unrelated modules introduce.
+ * Marks a graph whose modules' stylesheets load together. Shared rules then take names from
+ * their content, so modules share equal rules and every graph of a build names them alike.
+ * `sorted` promises one stylesheet that `Rules.sheet` joins, whose order lets declarations of
+ * related properties take a rule each. Module stylesheets then have empty maps.
  */
 export const complete = Symbol('zyzz.css.complete')
 

@@ -228,9 +228,10 @@ fn decode(
         Some(_) => return Err(malformed("native")),
     };
     let options = graph::Options {
-        complete: field("complete")
-            .and_then(Value::as_bool)
-            .unwrap_or_default(),
+        complete: matches!(
+            field("complete"),
+            Some(Value::Bool(true) | Value::String(_))
+        ),
         compiler: field("compiler").and_then(Value::as_bool),
         composition,
         contracts: strings(
@@ -260,6 +261,7 @@ fn decode(
             .unwrap_or_default(),
         reset: text(field("reset")),
         shared,
+        sorted: field("complete").and_then(Value::as_str) == Some("sorted"),
     };
 
     Ok((options, vars))

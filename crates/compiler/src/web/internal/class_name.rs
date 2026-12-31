@@ -2,7 +2,8 @@
 //!
 //! The unit registry shares declaration-unit names across the compilations of one graph. It is a
 //! plain value owned by the graph: each compilation borrows it through a [`Units`] scope, and a
-//! cached compilation registers its recorded decisions with [`Registry::restore`].
+//! cached compilation registers its recorded decisions with [`Registry::restore`]. Graphs whose
+//! stylesheets load as one derive shared names from content instead, so they need no registry.
 
 use std::borrow::Cow;
 use std::fmt::Write as _;
@@ -34,6 +35,12 @@ pub struct CreateOptions<'a> {
 
 /// Length of a namespaced qualifier, matching the module qualifiers of graph compilations.
 const QUALIFIER: usize = 6;
+
+/// Starts the body in the key of a shared unit with conditions.
+pub const CONDITIONAL: char = '\n';
+
+/// Starts the key of a unit that keeps its place in its module, unlike a shared unit's key.
+pub const CONTEXTUAL: char = '\u{1}';
 
 /// Readable property prefixes for common declarations.
 const ALIASES: [(&str, &str); 15] = [
@@ -67,6 +74,247 @@ const DISPLAYS: [&str; 6] = [
 
 /// Interaction states named in readable atomic identities.
 const STATES: [&str; 5] = ["hover", "focus", "focus-visible", "active", "disabled"];
+
+/// One-letter codes of the properties most styles set, sorted by property. The letters `q`, `u`,
+/// `v`, `x`, `y`, and `z` start the two-character codes of [`CODED`], so no code starts another.
+const INITIALS: [(&str, char); 20] = [
+    ("align-items", 'a'),
+    ("background-color", 'b'),
+    ("border-color", 'e'),
+    ("border-radius", 'r'),
+    ("border-style", 'n'),
+    ("border-width", 'k'),
+    ("box-sizing", 's'),
+    ("color", 'c'),
+    ("display", 'd'),
+    ("flex-direction", 'i'),
+    ("font-size", 'f'),
+    ("font-weight", 't'),
+    ("gap", 'g'),
+    ("height", 'h'),
+    ("justify-content", 'j'),
+    ("line-height", 'l'),
+    ("margin", 'm'),
+    ("padding", 'p'),
+    ("position", 'o'),
+    ("width", 'w'),
+];
+
+/// First letters of the two-character codes.
+const LEADS: &[u8] = b"quvxyz";
+
+/// Sorted properties with two-character codes: a letter of [`LEADS`], then a base 36 digit. The
+/// last codes, `zy` and `zz`, mark conditional units and every other declaration.
+const CODED: [&str; 200] = [
+    "accent-color",
+    "align-content",
+    "align-self",
+    "animation",
+    "animation-delay",
+    "animation-direction",
+    "animation-duration",
+    "animation-fill-mode",
+    "animation-iteration-count",
+    "animation-name",
+    "animation-play-state",
+    "animation-timing-function",
+    "appearance",
+    "aspect-ratio",
+    "backdrop-filter",
+    "backface-visibility",
+    "background",
+    "background-image",
+    "background-position",
+    "background-repeat",
+    "background-size",
+    "border",
+    "border-block-end-width",
+    "border-block-start-width",
+    "border-bottom",
+    "border-bottom-color",
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-collapse",
+    "border-end-end-radius",
+    "border-end-start-radius",
+    "border-inline-end-color",
+    "border-inline-end-style",
+    "border-inline-end-width",
+    "border-inline-start-color",
+    "border-inline-start-style",
+    "border-inline-start-width",
+    "border-left",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-right",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-spacing",
+    "border-start-end-radius",
+    "border-start-start-radius",
+    "border-top",
+    "border-top-color",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "border-top-style",
+    "border-top-width",
+    "bottom",
+    "box-shadow",
+    "caret-color",
+    "clip",
+    "clip-path",
+    "color-scheme",
+    "column-gap",
+    "contain",
+    "container-name",
+    "container-type",
+    "content",
+    "content-visibility",
+    "cursor",
+    "fill",
+    "filter",
+    "flex",
+    "flex-basis",
+    "flex-flow",
+    "flex-grow",
+    "flex-shrink",
+    "flex-wrap",
+    "float",
+    "font",
+    "font-family",
+    "font-feature-settings",
+    "font-style",
+    "font-variant-numeric",
+    "grid-area",
+    "grid-auto-columns",
+    "grid-auto-flow",
+    "grid-auto-rows",
+    "grid-column",
+    "grid-column-end",
+    "grid-column-start",
+    "grid-row",
+    "grid-row-end",
+    "grid-row-start",
+    "grid-template-areas",
+    "grid-template-columns",
+    "grid-template-rows",
+    "hyphens",
+    "inset",
+    "inset-block",
+    "inset-inline",
+    "inset-inline-end",
+    "inset-inline-start",
+    "isolation",
+    "justify-items",
+    "justify-self",
+    "left",
+    "letter-spacing",
+    "list-style",
+    "list-style-position",
+    "list-style-type",
+    "margin-block",
+    "margin-block-end",
+    "margin-block-start",
+    "margin-bottom",
+    "margin-inline",
+    "margin-inline-end",
+    "margin-inline-start",
+    "margin-left",
+    "margin-right",
+    "margin-top",
+    "mask-image",
+    "max-height",
+    "max-width",
+    "min-height",
+    "min-width",
+    "mix-blend-mode",
+    "object-fit",
+    "object-position",
+    "opacity",
+    "order",
+    "outline",
+    "outline-color",
+    "outline-offset",
+    "outline-style",
+    "outline-width",
+    "overflow",
+    "overflow-wrap",
+    "overflow-x",
+    "overflow-y",
+    "overscroll-behavior",
+    "overscroll-behavior-x",
+    "overscroll-behavior-y",
+    "padding-block",
+    "padding-block-end",
+    "padding-block-start",
+    "padding-bottom",
+    "padding-inline",
+    "padding-inline-end",
+    "padding-inline-start",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "perspective",
+    "place-content",
+    "place-items",
+    "place-self",
+    "pointer-events",
+    "resize",
+    "right",
+    "rotate",
+    "row-gap",
+    "scale",
+    "scroll-behavior",
+    "scroll-margin-top",
+    "scroll-snap-align",
+    "scroll-snap-type",
+    "scrollbar-width",
+    "stroke",
+    "stroke-dasharray",
+    "stroke-dashoffset",
+    "stroke-linecap",
+    "stroke-width",
+    "table-layout",
+    "text-align",
+    "text-decoration",
+    "text-decoration-color",
+    "text-decoration-line",
+    "text-indent",
+    "text-overflow",
+    "text-shadow",
+    "text-transform",
+    "text-underline-offset",
+    "text-wrap",
+    "top",
+    "touch-action",
+    "transform",
+    "transform-origin",
+    "transition",
+    "transition-delay",
+    "transition-duration",
+    "transition-property",
+    "transition-timing-function",
+    "translate",
+    "user-select",
+    "vertical-align",
+    "visibility",
+    "white-space",
+    "will-change",
+    "word-break",
+    "z-index",
+];
+
+const _: () = assert!(
+    CODED.len() < LEADS.len() * 36 - 1,
+    "The last codes are reserved."
+);
+
+/// Longest value a shared name spells out. Longer values cost more bytes than their digest.
+const SPELLED: usize = 12;
 
 /// Creates a CSS identifier without embedding arbitrary CSS syntax.
 pub fn create(options: &CreateOptions<'_>) -> String {
@@ -208,6 +456,101 @@ pub(crate) fn encode(value: &str) -> String {
     output
 }
 
+/// Names a shared unit from its key alone: `z`, the property's code, and the value. A value that
+/// names cannot spell becomes `_` and a digest. The letter after `z` keeps these names apart from
+/// every other generated name, and `zzy` marks units with conditions, which hosts sort last.
+fn write_shared(output: &mut String, key: &str) {
+    if key
+        .split_once('\n')
+        .is_some_and(|(_, body)| body.starts_with(CONDITIONAL))
+    {
+        output.push_str("zzy");
+        identity::write_digest(output, key);
+        return;
+    }
+
+    let declaration = key.strip_prefix('\n').and_then(|body| {
+        let (property, value) = body.strip_suffix(';')?.split_once(':')?;
+        let code = code(property)?;
+
+        (!value.contains(';')).then_some((code, value))
+    });
+
+    output.push('z');
+
+    let Some((code, value)) = declaration else {
+        output.push_str("zz");
+        identity::write_digest(output, key);
+        return;
+    };
+
+    output.extend(code.into_iter().flatten());
+
+    let start = output.len();
+
+    if !spell(output, value) {
+        output.truncate(start);
+        output.push('_');
+        identity::write_digest(output, key);
+    }
+}
+
+/// The one or two characters that stand for a property in shared names.
+fn code(property: &str) -> Option<[Option<char>; 2]> {
+    if let Ok(index) = INITIALS.binary_search_by(|(name, _)| (*name).cmp(property)) {
+        return INITIALS
+            .get(index)
+            .map(|(_, initial)| [Some(*initial), None]);
+    }
+
+    let index = CODED.binary_search(&property).ok()?;
+    let lead = LEADS.get(index / 36).copied().map(char::from)?;
+    let digit = char::from_digit(u32::try_from(index % 36).ok()?, 36)?;
+
+    Some([Some(lead), Some(digit)])
+}
+
+/// Appends a value that maps to at most [`SPELLED`] identifier characters. Values hold no
+/// uppercase letter, so each one stands for text that identifiers cannot hold or that repeats.
+fn spell(output: &mut String, value: &str) -> bool {
+    let end = output.len() + SPELLED;
+    let (value, important) = value
+        .strip_suffix("!important")
+        .map_or((value, false), |value| (value, true));
+    let mut rest = value.as_bytes();
+    let mut digit = false;
+
+    while let Some((&byte, after)) = rest.split_first() {
+        rest = after;
+
+        let character = match byte {
+            b'p' if digit && rest.first() == Some(&b'x') => {
+                rest = rest.get(1..).unwrap_or_default();
+                'X'
+            }
+            b'0'..=b'9' | b'a'..=b'z' | b'-' => char::from(byte),
+            b' ' => 'S',
+            b'#' => 'H',
+            b'%' => 'P',
+            b'.' => 'D',
+            _ => return false,
+        };
+
+        digit = byte.is_ascii_digit();
+        output.push(character);
+
+        if output.len() > end {
+            return false;
+        }
+    }
+
+    if important {
+        output.push('I');
+    }
+
+    output.len() <= end
+}
+
 /// Escapes a generated class token for use as a CSS selector.
 pub fn selector(value: &str) -> Cow<'_, str> {
     if value
@@ -248,17 +591,14 @@ pub enum Visibility {
     /// Names introduced by every owner, as in a graph compiled once with every module.
     #[default]
     All,
+    /// No owner's. Equal bodies share the name their content derives, in every graph alike.
+    Content {
+        /// Whether the host joins the graph's rules into one stylesheet with shared ones sorted
+        /// by property.
+        sorted: bool,
+    },
     /// Names introduced by these owners only. Graphs share one set per module closure.
     Owners(Arc<FxHashSet<Arc<str>>>),
-}
-
-impl Visibility {
-    fn includes(&self, owner: &str) -> bool {
-        match self {
-            Self::All => true,
-            Self::Owners(owners) => owners.contains(owner),
-        }
-    }
 }
 
 /// A registered unit name and the compilation that introduced it.
@@ -271,7 +611,7 @@ struct Entry {
 /// Shares unit names across the compilations of one graph.
 #[derive(Clone, Debug, Default)]
 pub struct Registry {
-    /// Each body's names, one for every owner that introduced its own.
+    /// Each body's names, one for every owner that introduced its own, sorted by owner.
     names: FxHashMap<Box<str>, Vec<Entry>>,
 }
 
@@ -285,11 +625,14 @@ impl Registry {
     pub fn insert(&mut self, key: &str, name: &str, owner: &str) {
         let entries = self.names.entry(key.into()).or_default();
 
-        if !entries.iter().any(|entry| &*entry.owner == owner) {
-            entries.push(Entry {
-                name: name.into(),
-                owner: owner.into(),
-            });
+        if let Err(index) = entries.binary_search_by(|entry| (*entry.owner).cmp(owner)) {
+            entries.insert(
+                index,
+                Entry {
+                    name: name.into(),
+                    owner: owner.into(),
+                },
+            );
         }
     }
 
@@ -298,17 +641,38 @@ impl Registry {
     /// which owners are visible and not on the order other modules compiled in. A graph that
     /// merges several closures then names each module as the compile of its closure alone does.
     fn borrow(&self, key: &str, visible: &Visibility) -> Option<&str> {
-        self.names
-            .get(key)?
-            .iter()
-            .filter(|entry| visible.includes(&entry.owner))
-            .min_by(|left, right| left.owner.cmp(&right.owner))
-            .map(|entry| &*entry.name)
+        let entries = self.names.get(key)?;
+        let entry = match visible {
+            Visibility::All => entries.first(),
+            Visibility::Content { .. } => None,
+            // Every module can introduce a common body, while most closures hold few modules.
+            Visibility::Owners(owners) if owners.len() < entries.len() => owners
+                .iter()
+                .filter_map(|owner| {
+                    let index = entries
+                        .binary_search_by(|entry| (*entry.owner).cmp(owner))
+                        .ok()?;
+
+                    Some((index, entries.get(index)?))
+                })
+                .min_by_key(|(index, _)| *index)
+                .map(|(_, entry)| entry),
+            Visibility::Owners(owners) => {
+                entries.iter().find(|entry| owners.contains(&*entry.owner))
+            }
+        };
+
+        entry.map(|entry| &*entry.name)
     }
 
     /// Registers a cached compilation's names. Returns false, registering nothing, when compiling
     /// it now would choose different names.
     pub fn restore(&mut self, owner: &str, used: &Used, visible: &Visibility) -> bool {
+        // No other compilation changes a name that content or a module qualifier determines.
+        if matches!(visible, Visibility::Content { .. }) {
+            return true;
+        }
+
         for (key, decision) in used {
             let name = self.borrow(key, visible);
 
@@ -352,7 +716,8 @@ pub struct Units<'a> {
 
 impl Units<'_> {
     /// Names a declaration unit, reusing a visible earlier name for an equal body. The key is
-    /// the namespace and the body joined by a line break.
+    /// the namespace and the body joined by a line break, with [`CONDITIONAL`] before a body that
+    /// holds conditions, or starts with [`CONTEXTUAL`].
     pub fn name(&mut self, key: &str, namespace: Option<&str>) -> String {
         // A repeated body keeps its name. Its first naming registered it, so a visible registry
         // now reports the name as borrowed, as a fresh lookup would.
@@ -364,11 +729,18 @@ impl Units<'_> {
 
         // Every distinct body consumes a slot, so own names never depend on reuse.
         let index = self.used.len();
+        let content = matches!(self.visible, Visibility::Content { .. });
         let borrowed = self.registry.borrow(key, &self.visible).map(str::to_owned);
         let is_borrowed = borrowed.is_some();
         // The underscore keeps unit names apart from readable names and anonymous scopes.
         let name = borrowed.unwrap_or_else(|| {
             let mut name = String::with_capacity(16);
+
+            // Contextual units keep the qualifier and slot in every graph.
+            if content && !key.starts_with(CONTEXTUAL) {
+                write_shared(&mut name, key);
+                return name;
+            }
 
             name.push_str("z_");
 
@@ -393,7 +765,7 @@ impl Units<'_> {
             name
         });
 
-        if !is_borrowed {
+        if !is_borrowed && !content {
             self.registry.insert(key, &name, &self.owner);
         }
 
@@ -408,13 +780,18 @@ impl Units<'_> {
         name
     }
 
+    /// Whether the host sorts shared rules by property.
+    pub fn sorted(&self) -> bool {
+        matches!(self.visible, Visibility::Content { sorted: true })
+    }
+
     /// Module qualifier that keeps this compilation's new names distinct.
     pub fn qualifier(&self) -> &str {
         &self.qualifier
     }
 
-    /// Names chosen so far, keyed by namespace and body, and whether each was reused.
-    pub fn used(&self) -> &Used {
-        &self.used
+    /// Hands over the chosen names, keyed by namespace and body, and whether each was reused.
+    pub fn take(&mut self) -> Used {
+        std::mem::take(&mut self.used)
     }
 }

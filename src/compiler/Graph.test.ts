@@ -2787,7 +2787,7 @@ namespace styles {
     })
 
     expect(rendered.markup).toMatchInlineSnapshot(
-      `"<main><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 zv3cUiS2Go0 x">blue</span><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 zv3cUiS2Go1 x">red</span><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 x">undefined</span><i class="z_VPvt2C3 z_VPvt2C4" data-on="true"></i><i class="z_VPvt2C3 z_VPvt2C4" data-on="false"></i><s class="z_jwICbk0 z_jwICbk1 zvflh0gSLM0"></s><b class="z_Ct2jZL0 z_Ct2jZL1 zv6HXhnMYV0"></b></main>"`,
+      `"<main><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 zv3cUiS2Go0 x">blue</span><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 zv3cUiS2Go1 x">red</span><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 x">undefined</span><i class="z_VPvt2C3 z_VPvt2C4" data-on="true"></i><i class="z_VPvt2C3 z_VPvt2C4" data-on="false"></i><s class="z_jwICbk0 z_jwICbk1 zvflh0gSLM0"></s><b class="z_Ct2jZL0 zv6HXhnMYV0"></b></main>"`,
     )
     expect(rendered.elements).toMatchInlineSnapshot(`
       [
@@ -2835,7 +2835,7 @@ namespace styles {
         },
         {
           "borderLeftWidth": "0px",
-          "className": "z_Ct2jZL0 z_Ct2jZL1 zv6HXhnMYV0",
+          "className": "z_Ct2jZL0 zv6HXhnMYV0",
           "color": "rgb(0, 0, 255)",
           "paddingLeft": "0px",
           "tag": "b",

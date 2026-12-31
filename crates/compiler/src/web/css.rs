@@ -20,7 +20,7 @@ use crate::error::{Error, Result};
 use crate::generated::cascade;
 use crate::generated::literal::Kind;
 use crate::internal::token::{Composition, CssOutput, Part, Reference};
-use crate::internal::{identity, literal, targets};
+use crate::internal::{identity, lexical, literal, targets};
 use crate::js;
 use crate::style::{Declaration, Label, Labels, NamedStyle, Value};
 use crate::web::internal::area;
@@ -486,18 +486,6 @@ fn conditional(selector: &str, parts: &[Conditional]) -> String {
     }
 
     output
-}
-
-/// Appends a rule's text as one line, which source maps and hosts that join stylesheets rely on.
-/// Outside strings, which cannot hold them, CSS reads authored line breaks as spaces.
-fn push_line(output: &mut String, text: &str) {
-    for (index, line) in text.split('\n').enumerate() {
-        if index > 0 {
-            output.push(' ');
-        }
-
-        output.push_str(line);
-    }
 }
 
 /// Wraps a body in conditions, outermost first.
@@ -2088,12 +2076,12 @@ fn run<'a>(
         let Some(parts) = compiler.conditional_rules.get(name) else {
             scoped_css.push_str(&selector);
             scoped_css.push('{');
-            push_line(&mut scoped_css, body);
+            lexical::push_line(&mut scoped_css, body);
             scoped_css.push('}');
             continue;
         };
 
-        push_line(&mut scoped_css, &conditional(&selector, parts));
+        lexical::push_line(&mut scoped_css, &conditional(&selector, parts));
     }
 
     let mut rules = std::mem::take(&mut compiler.rules);

@@ -11,6 +11,7 @@ use indexmap::{IndexMap, IndexSet};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 
 use crate::internal::identity;
+use crate::internal::lexical;
 use crate::internal::scheme;
 use crate::internal::token::{Contract, Metadata, Part, Reference, Value};
 use crate::js;
@@ -880,7 +881,7 @@ pub fn render(rules: &[Rule]) -> String {
         }
 
         for condition in group.conditions {
-            output.push_str(condition);
+            lexical::push_line(&mut output, condition);
             output.push('{');
         }
 
@@ -890,7 +891,7 @@ pub fn render(rules: &[Rule]) -> String {
         for declaration in &group.declarations {
             output.push_str(&declaration.property);
             output.push(':');
-            output.push_str(&declaration.value);
+            lexical::push_line(&mut output, &declaration.value);
             output.push(';');
         }
 

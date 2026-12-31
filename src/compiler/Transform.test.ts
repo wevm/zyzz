@@ -297,19 +297,26 @@ describe('compile', () => {
   })
 
   test('joins values and conditions that span lines', () => {
+    // A backslash continues a string on the next line, and the space ends the escape before it.
     const output = Transform.compile({
       moduleId: 'grid.ts',
-      source: `import { style } from 'zyzz'
+      source: `import { style, Vars } from 'zyzz'
+const theme = Vars.define({ content: { quote: '"a\\\\\\nb"' } })
 export const grid = style({
+  content: '"\\\\26\\\\\\nb"',
   gridTemplateAreas: \`"head head"
     "side main"\`,
   selectors: { '&:hover,\\n&:focus': { color: 'green' } },
-})`,
+})
+export const quote = style({ content: theme.content.quote })`,
     })
 
     expect(output.css).toMatchInlineSnapshot(`
-      ".z_ySDaVk0{grid-template-areas:"head head"     "side main";}
-      .z_ySDaVk1{&:hover, &:focus{color:green;}}"
+      ".z-theme-theme{--z-content-quote:"ab";}
+      .z_ySDaVk0{content:"\\26 b";}
+      .z_ySDaVk1{grid-template-areas:"head head"     "side main";}
+      .z_ySDaVk2{&:hover, &:focus{color:green;}}
+      .z_ySDaVk3{content:var(--z-content-quote,"ab");}"
     `)
   })
 

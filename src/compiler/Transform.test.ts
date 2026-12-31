@@ -296,6 +296,23 @@ describe('compile', () => {
     })
   })
 
+  test('joins values and conditions that span lines', () => {
+    const output = Transform.compile({
+      moduleId: 'grid.ts',
+      source: `import { style } from 'zyzz'
+export const grid = style({
+  gridTemplateAreas: \`"head head"
+    "side main"\`,
+  selectors: { '&:hover,\\n&:focus': { color: 'green' } },
+})`,
+    })
+
+    expect(output.css).toMatchInlineSnapshot(`
+      ".z_ySDaVk0{grid-template-areas:"head head"     "side main";}
+      .z_ySDaVk1{&:hover, &:focus{color:green;}}"
+    `)
+  })
+
   test('CSS conformance compiles scroll axis locking with fallbacks and importance', () => {
     const output = Transform.compile({
       moduleId: 'scroll.ts',

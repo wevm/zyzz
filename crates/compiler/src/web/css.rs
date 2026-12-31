@@ -434,6 +434,18 @@ fn media_or_supports(condition: &str) -> bool {
     })
 }
 
+/// Appends a rule's text as one line, which source maps and hosts that join stylesheets rely on.
+/// Outside strings, which cannot hold them, CSS reads authored line breaks as spaces.
+fn push_line(output: &mut String, text: &str) {
+    for (index, line) in text.split('\n').enumerate() {
+        if index > 0 {
+            output.push(' ');
+        }
+
+        output.push_str(line);
+    }
+}
+
 /// Wraps a body in conditions, outermost first.
 fn wrap(conditions: &[Arc<str>], body: &str) -> String {
     if conditions.is_empty() {
@@ -1963,7 +1975,7 @@ fn run<'a>(
         let Some(conditional) = conditional else {
             scoped_css.push_str(&selector);
             scoped_css.push('{');
-            scoped_css.push_str(body);
+            push_line(&mut scoped_css, body);
             scoped_css.push('}');
             continue;
         };
@@ -1981,7 +1993,7 @@ fn run<'a>(
         rule.push('{');
         rule.push_str(&inner);
         rule.push('}');
-        scoped_css.push_str(&wrap(&at_rules, &rule));
+        push_line(&mut scoped_css, &wrap(&at_rules, &rule));
     }
 
     let mut rules = std::mem::take(&mut compiler.rules);

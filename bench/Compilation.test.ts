@@ -160,12 +160,9 @@ describe('create', () => {
 
             const label = `${library} / ${workload.name} transfer`
 
-            // Module-qualified source names add raw bytes that compression removes.
-            if (!source)
-              expect(
-                zyzz.raw < size.raw,
-                `${label} / raw`,
-              ).toMatchInlineSnapshot(`true`)
+            expect(zyzz.raw < size.raw, `${label} / raw`).toMatchInlineSnapshot(
+              `true`,
+            )
             expect(
               zyzz.gzip < size.gzip,
               `${label} / gzip`,

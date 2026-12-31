@@ -132,7 +132,11 @@ for (const count of [10, 100])
                           classNames,
                           count,
                           css,
-                          cssOutput: library === 'zyzz' ? 'grouped' : undefined,
+                          cssOutput: (() => {
+                            if (library !== 'zyzz') return undefined
+
+                            return kind === 'variants' ? 'atomic' : 'grouped'
+                          })(),
                           helperArtifact,
                           javascript,
                           kind,

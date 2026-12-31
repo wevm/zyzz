@@ -574,7 +574,7 @@ fn namespaces_rewrite_composes_maps() {
         });
     }
 
-    previous.set_source_content("module.ts", Some("export {}"));
+    previous.set_source_content("module.ts", Some("export {}".into()));
 
     let previous = previous.to_encoded_map();
     let (output, map) = namespaces::rewrite(

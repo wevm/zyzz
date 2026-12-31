@@ -264,8 +264,8 @@ mod create {
                 .unwrap_or_default();
 
         // The importer reads nothing from a module that exports only functions, so it keeps its
-        // result across that module's edits.
-        insta::assert_snapshot!(edited["modules"]["page.ts"].to_string(), @"0");
+        // result across that module's edits, which leaves it out.
+        insta::assert_snapshot!(edited["modules"]["page.ts"].to_string(), @"null");
         insta::assert_snapshot!(
             (edited["modules"]["button.ts"] == fresh["modules"]["button.ts"]).to_string(),
             @"true"
@@ -301,14 +301,14 @@ mod create {
         // it. Each module matches a fresh compile.
         for id in ["button.ts", "index.ts", "page.ts"] {
             let output = match &edited["modules"][id] {
-                serde_json::Value::Number(_) => &before["modules"][id],
+                serde_json::Value::Null => &before["modules"][id],
                 output => output,
             };
 
             assert_eq!(output, &fresh["modules"][id], "{id}");
         }
 
-        insta::assert_snapshot!(edited["modules"]["index.ts"].to_string(), @"0");
+        insta::assert_snapshot!(edited["modules"]["index.ts"].to_string(), @"null");
         insta::assert_snapshot!(
             edited["modules"]["page.ts"]["css"].to_string().contains("12px").to_string(),
             @"true"
@@ -353,7 +353,7 @@ mod create {
 
         // The card's evicted transform recompiles with the classes its input now publishes.
         let output = match &edited["modules"]["card.ts"] {
-            serde_json::Value::Number(_) => &before["modules"]["card.ts"],
+            serde_json::Value::Null => &before["modules"]["card.ts"],
             output => output,
         };
 
@@ -390,7 +390,7 @@ mod create {
         // The theme module re-extracts with a new definition, which the configuration reads.
         for id in ["card.ts", "config.ts", "theme.ts"] {
             let output = match &edited["modules"][id] {
-                serde_json::Value::Number(_) => &before["modules"][id],
+                serde_json::Value::Null => &before["modules"][id],
                 output => output,
             };
 
@@ -398,7 +398,13 @@ mod create {
         }
 
         assert_eq!(edited["shared"], fresh["shared"]);
-        assert_eq!(edited["contracts"], fresh["contracts"]);
+
+        let contracts = match &edited["contracts"] {
+            serde_json::Value::Null => &before["contracts"],
+            contracts => contracts,
+        };
+
+        assert_eq!(contracts, &fresh["contracts"]);
     }
 
     #[test]
@@ -427,6 +433,43 @@ mod create {
             Compiler::default().compile(&component(None, true)),
             @r#"{"stale":true}"#
         );
+    }
+
+    #[test]
+    fn named_edits() {
+        let mut compiler = Compiler::default();
+        let snapshot = |color: &str| {
+            format!(
+                r#"{{"modules":{{"button.ts":{},"card.ts":{}}}}}"#,
+                json(&format!(
+                    "import {{style}} from 'zyzz';export const button=style({{color:'{color}'}});"
+                )),
+                json("import {style} from 'zyzz';export const card=style({opacity:0.5});"),
+            )
+        };
+        let edit = format!(
+            r#"{{"edit":true,"modules":{{"button.ts":{}}}}}"#,
+            json("import {style} from 'zyzz';export const button=style({color:'blue'});"),
+        );
+
+        compiler.compile(&snapshot("red"));
+
+        let edited: serde_json::Value =
+            serde_json::from_str(&compiler.compile(&edit)).unwrap_or_default();
+        let fresh: serde_json::Value =
+            serde_json::from_str(&Compiler::default().compile(&snapshot("blue")))
+                .unwrap_or_default();
+
+        // The snapshot keeps the modules an edit does not name, and only changes return.
+        insta::assert_snapshot!(edited["edit"].to_string(), @"true");
+        insta::assert_snapshot!(edited["modules"]["card.ts"].to_string(), @"null");
+        assert_eq!(
+            edited["modules"]["button.ts"],
+            fresh["modules"]["button.ts"]
+        );
+
+        // A compiler without a snapshot asks for the complete one.
+        insta::assert_snapshot!(Compiler::default().compile(&edit), @r#"{"stale":true}"#);
     }
 }
 

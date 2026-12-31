@@ -54,7 +54,7 @@ fn encoded() -> GenMapping {
         source: None,
     };
 
-    map.set_source_content("b.ts", Some("b content"));
+    map.set_source_content("b.ts", Some("b content".into()));
     map.add_mapping(&mapped(1, 4, "a.ts", 2, 1, None));
     map.add_mapping(&mapped(1, 0, "b.ts", 1, 0, Some("card")));
     map.add_mapping(&mapped(1, 4, "b.ts", 3, 2, None));

@@ -18,8 +18,10 @@ import * as Module from 'node:module'
 import * as Path from 'node:path'
 import * as Tailwind from 'tailwindcss'
 import { Style } from 'zyzz'
-import { Transform } from 'zyzz/compiler'
+import { Graph } from 'zyzz/compiler'
 import { Css } from 'zyzz/web'
+import * as Rules from '../src/compiler/internal/Rules.js'
+import * as Keys from '../src/web/internal/Keys.js'
 import * as Corpus from './Corpus.js'
 
 /** Loaded Tamagui config and component state that compilation consumes unchanged. */
@@ -494,13 +496,37 @@ export async function zyzz(fixture: Fixture): Promise<Bundle> {
   }
 }
 
+/** Compiles one authored module as complete production builds do, into one stylesheet. */
+export function zyzzModule(options: zyzzModule.Options): {
+  /** Transformed module. */
+  code: string
+  /** Stylesheet before minification. */
+  css: string
+} {
+  const output = Graph.compile({
+    composition: 'independent',
+    cssOutput: options.cssOutput,
+    modules: { 'app/styles.ts': options.source },
+    [Keys.complete]: 'sorted',
+  }).modules['app/styles.ts']!
+
+  return { code: output.code, css: Rules.sheet(output.css.split('\n')) }
+}
+
+/** Authored module compilation contracts. */
+export declare namespace zyzzModule {
+  /** One authored module and its class granularity. */
+  type Options = {
+    /** One class per declaration, or one per definition. */
+    readonly cssOutput: 'atomic' | 'grouped'
+    /** Authored module text. */
+    readonly source: string
+  }
+}
+
 /** Transforms the authored module with independent atomic output and bundles its client code. */
 export async function zyzzSource(fixture: Fixture): Promise<Bundle> {
-  const output = Transform.compile({
-    composition: 'independent',
-    moduleId: 'app/styles.ts',
-    source: fixture.source,
-  })
+  const output = zyzzModule({ cssOutput: 'atomic', source: fixture.source })
 
   return {
     css: minify(output.css, { targets: fixture.targets }),

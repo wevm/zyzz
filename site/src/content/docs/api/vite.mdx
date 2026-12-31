@@ -183,6 +183,29 @@ app/
 └── vite.config.ts
 ```
 
+## Stylesheets
+
+A build delivers the rules of every bundled module in one stylesheet, so modules share equal rules and lazy routes request no styles of their own. It leaves out rules that tree-shaking removes. Development serves one stylesheet per module for HMR.
+
+Rules that several styles may share come first, sorted by property. The rest follow in module order, so an override follows the component it styles.
+
+The rules follow every other stylesheet in the same file, so a style wins over imported CSS of equal specificity. CSS that only a lazy route imports loads later and wins instead.
+
+```tsx title="Card.tsx"
+import { style } from 'zyzz'
+import './legacy.css'
+
+export function Card() {
+  return <article {...styles.card({ className: 'legacy-card' })} />
+}
+
+namespace styles {
+  // [!code hl:2]
+  // Wins over the color that legacy.css gives .legacy-card
+  export const card = style({ color: 'rebeccapurple' })
+}
+```
+
 ## Import Resolution
 
 The plugin resolves the static and literal dynamic imports of each compiled module and the modules it reaches before other plugins transform them. In development, these resolves set Vite's `scan` option, as dependency scanning does, so they register no dependencies for optimization.

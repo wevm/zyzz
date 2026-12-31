@@ -1,6 +1,7 @@
 /** Binds authored style data to extracted stylesheets without inserting CSS. @module */
 import type { style } from '../styleFunction.js'
 import * as Html from '../runtime/CompositionHtml.js'
+import * as Binding from './Binding.js'
 import * as Identity from './Identity.js'
 import * as Props from '../runtime/Props.js'
 import * as Recipe from '../runtime/Recipe.js'
@@ -130,7 +131,7 @@ export function create(
     return { name: 'style', declarations: [], rules } satisfies Style.NamedStyle
   })()
 
-  const className = id ? `z-style-${id}` : Identity.style(style!, namespace)
+  const className = id ? `z-style-${id}` : content(style!, namespace)
   const props = Props.create({ className })
   const apply = (values?: style.Options & Record<string, unknown>) => {
     let result = props(values as style.Options)
@@ -297,4 +298,44 @@ export function variants(
       },
     ])
   }
+}
+
+/** Names ordered style data consistently in runtime and extraction. */
+function content(input: Style.NamedStyle, namespace?: string): string {
+  function value(input: Style.Declaration['value']): unknown {
+    if (Binding.is(input)) return ['variable', input.name]
+    if (Token.is(input))
+      return ['token', input.contract[Token.identity], input.path, input.value]
+    if (Token.isExpression(input))
+      return [
+        'expression',
+        input.parts.map((part) =>
+          typeof part === 'string' ? part : value(part),
+        ),
+      ]
+    return input
+  }
+  function shape(style: Style.NamedStyle): unknown {
+    if (style.targets) {
+      const { targets, ...shared } = style
+      return [
+        shape(shared),
+        targets.native ?? null,
+        targets.ios ?? null,
+        targets.android ?? null,
+        targets.web ? shape(targets.web) : null,
+      ]
+    }
+    if (style.rules)
+      return style.rules.map((rule) => [
+        rule.condition ?? '',
+        shape(rule.style),
+      ])
+    return style.declarations.map((declaration) => [
+      declaration.property,
+      value(declaration.value),
+      !!declaration.important,
+    ])
+  }
+  return `z-${namespace ? `${namespace}-` : ''}content-${Identity.name(JSON.stringify(shape(input)))}`
 }

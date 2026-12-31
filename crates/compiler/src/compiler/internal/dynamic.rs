@@ -362,10 +362,8 @@ fn family(property: &str) -> &str {
 
 /// Whether a shorthand resets a property, directly or through nested shorthands.
 fn expands(shorthand: &str, property: &str) -> bool {
-    cascade::shorthand(shorthand).is_some_and(|children| {
-        children
-            .iter()
-            .any(|child| *child == property || expands(child, property))
+    cascade::shorthand(shorthand).is_some_and(|mut children| {
+        children.any(|child| child == property || expands(child, property))
     })
 }
 

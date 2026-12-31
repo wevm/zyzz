@@ -39,6 +39,24 @@ pub fn compact(value: &str) -> String {
     String::from_utf8_lossy(&output).into_owned()
 }
 
+/// Appends 36 bits of a hash of a string as 6 identifier-safe characters.
+pub fn write_digest(output: &mut String, value: &str) {
+    let (first, second) = pair(value);
+    let mut bits = (u64::from(first) << 32) | u64::from(second);
+
+    // Each half alone collides for some values that differ in two characters, such as colors, so
+    // MurmurHash3's finalizer spreads both over the bits that remain.
+    bits = (bits ^ (bits >> 33)).wrapping_mul(0xff51_afd7_ed55_8ccd);
+    bits = (bits ^ (bits >> 33)).wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+    bits ^= bits >> 33;
+
+    for shift in (0..6).map(|index| index * 6) {
+        let index = usize::try_from((bits >> shift) & 63).unwrap_or_default();
+
+        output.push(char::from(ALPHABET.get(index).copied().unwrap_or(b'0')));
+    }
+}
+
 /// Converts arbitrary text into a readable class segment of at most 64 characters.
 pub fn label(value: &str) -> String {
     let mut output = String::with_capacity(value.len());

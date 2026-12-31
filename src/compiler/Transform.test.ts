@@ -296,6 +296,30 @@ describe('compile', () => {
     })
   })
 
+  test('joins values and conditions that span lines', () => {
+    // A backslash continues a string on the next line, and the space ends the escape before it.
+    const output = Transform.compile({
+      moduleId: 'grid.ts',
+      source: `import { style, Vars } from 'zyzz'
+const theme = Vars.define({ content: { quote: '"a\\\\\\nb"' } })
+export const grid = style({
+  content: '"\\\\26\\\\\\nb"',
+  gridTemplateAreas: \`"head head"
+    "side main"\`,
+  selectors: { '&:hover,\\n&:focus': { color: 'green' } },
+})
+export const quote = style({ content: theme.content.quote })`,
+    })
+
+    expect(output.css).toMatchInlineSnapshot(`
+      ".z-theme-theme{--z-content-quote:"ab";}
+      .z_ySDaVk0{content:"\\26 b";}
+      .z_ySDaVk1{grid-template-areas:"head head"     "side main";}
+      .z_ySDaVk2{&:hover, &:focus{color:green;}}
+      .z_ySDaVk3{content:var(--z-content-quote,"ab");}"
+    `)
+  })
+
   test('CSS conformance compiles scroll axis locking with fallbacks and importance', () => {
     const output = Transform.compile({
       moduleId: 'scroll.ts',
@@ -3536,16 +3560,18 @@ export const button=variants({base:{display:'flex'},variants:{active:{false:{opa
     })
 
     test('folds recipe and dynamic applications spread alone onto elements and erases their definitions', async () => {
-      const source = `import { style, variants } from 'zyzz'
+      const source = `import { cx, style, variants } from 'zyzz'
 type Props = { active: boolean; tone?: 'loud' | 'quiet' | null | undefined; width: \`\${number}px\` }
 export const App = ({ active, tone, width }: Props) => <main>
 <button id="first" {...styles.button({ active, tone })} />
 <button id="second" {...styles.button({ active: !active, tone: 'loud' })} />
 <div id="bar" {...styles.bar({ width })} />
+<button id="third" {...cx(styles.button({ active: width === '10px', tone }), styles.flush())} />
 </main>
 namespace styles {
 export const button=variants({base:{display:'flex'},variants:{active:{false:{opacity:0.5},true:{}},tone:{loud:{color:'red'},quiet:{color:'gray'}}},defaultVariants:{tone:'quiet'}})
 export const bar=style((values:{width:\`\${number}px\`})=>({width:values.width}))
+export const flush=style({padding:'0px'})
 }`
       const output = Transform.compile({ moduleId: 'App.tsx', source })
 
@@ -3554,9 +3580,10 @@ export const bar=style((values:{width:\`\${number}px\`})=>({width:values.width})
         "
         type Props = { active: boolean; tone?: 'loud' | 'quiet' | null | undefined; width: \`\${number}px\` }
         export const App = ({ active, tone, width }: Props) => <main>
-        <button id="first" {...({className:"z_l0kPgl0 z_l0kPgl1 z_l0kPgl2 z_l0kPgl3","data-active":(active)==null?void 0:String(active),"data-tone":(tone)===void 0?"quiet":(tone)===null?void 0:String(tone)})} />
-        <button id="second" {...({className:"z_l0kPgl0 z_l0kPgl1 z_l0kPgl2 z_l0kPgl3","data-active":String(!active),"data-tone":"loud"})} />
-        <div id="bar" {...({className:"z_l0kPgl4",style:{"width":(width)||"unset"}})} />
+        <button id="first" {...({className:"z_l0kPgl0 z_l0kPgl1 z_l0kPgl2","data-active":(active)==null?void 0:String(active),"data-tone":(tone)===void 0?"quiet":(tone)===null?void 0:String(tone)})} />
+        <button id="second" {...({className:"z_l0kPgl0 z_l0kPgl1 z_l0kPgl2","data-active":String(!active),"data-tone":"loud"})} />
+        <div id="bar" {...({className:"z_l0kPgl3",style:{"width":(width)||"unset"}})} />
+        <button id="third" {...({className:"z_l0kPgl5 z_l0kPgl6 z_l0kPgl7 z_l0kPgl8 z_l0kPgl9","data-active":String(width === '10px'),"data-tone":(tone)===void 0?"quiet":(tone)===null?void 0:String(tone)})} />
         </main>
         "
       `)
@@ -3593,12 +3620,12 @@ export const bar=style((values:{width:\`\${number}px\`})=>({width:values.width})
       expect(
         render({ active: true, tone: undefined, width: '10px' }),
       ).toMatchInlineSnapshot(
-        `"<main><button id="first" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2 z_l0kPgl3" data-active="true" data-tone="quiet"></button><button id="second" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2 z_l0kPgl3" data-active="false" data-tone="loud"></button><div id="bar" class="z_l0kPgl4" style="width:10px"></div></main>"`,
+        `"<main><button id="first" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="true" data-tone="quiet"></button><button id="second" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="false" data-tone="loud"></button><div id="bar" class="z_l0kPgl3" style="width:10px"></div><button id="third" class="z_l0kPgl5 z_l0kPgl6 z_l0kPgl7 z_l0kPgl8 z_l0kPgl9" data-active="true" data-tone="quiet"></button></main>"`,
       )
       expect(
         render({ active: false, tone: null, width: '20px' }),
       ).toMatchInlineSnapshot(
-        `"<main><button id="first" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2 z_l0kPgl3" data-active="false"></button><button id="second" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2 z_l0kPgl3" data-active="true" data-tone="loud"></button><div id="bar" class="z_l0kPgl4" style="width:20px"></div></main>"`,
+        `"<main><button id="first" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="false"></button><button id="second" class="z_l0kPgl0 z_l0kPgl1 z_l0kPgl2" data-active="true" data-tone="loud"></button><div id="bar" class="z_l0kPgl3" style="width:20px"></div><button id="third" class="z_l0kPgl5 z_l0kPgl6 z_l0kPgl7 z_l0kPgl8 z_l0kPgl9" data-active="false"></button></main>"`,
       )
 
       const browser = await chromium.launch()
@@ -3640,6 +3667,12 @@ export const bar=style((values:{width:\`\${number}px\`})=>({width:values.width})
               "rgb(0, 0, 0)",
               "1",
               "30px",
+            ],
+            [
+              "third",
+              "rgb(128, 128, 128)",
+              "0.5",
+              "4px",
             ],
           ]
         `)
@@ -12353,6 +12386,84 @@ export const classes=[styles.card().className,styles.label().className,styles.pl
             [
               "rgb(255, 0, 0)",
               "4px",
+            ],
+          ]
+        `)
+      } finally {
+        await browser.close()
+      }
+    })
+
+    test('independent styles share the conditional rules of equal domains', async () => {
+      // An equal sequence of conditions names one rule. The last base color of `late` follows a
+      // nested rule of equal specificity, which some engines would hoist it above.
+      const output = Transform.compile({
+        composition: 'independent',
+        moduleId: 'app.ts',
+        source: `import {style,variants} from 'zyzz';
+namespace styles {
+  export const card=variants({base:{color:'red'},variants:{size:{sm:{width:'25px'},lg:{width:'75px'}}}});
+  export const row=variants({base:{color:'blue'},variants:{size:{sm:{width:'25px'},lg:{width:'75px'}}}});
+  export const wide=style({height:'10px','@media (min-width: 1px)':{height:'20px'},'@media (min-width: 9999px)':{height:'30px'}});
+  export const tall=style({height:'10px','@media (min-width: 1px)':{height:'20px'},'@media (min-width: 9999px)':{height:'30px'}});
+  export const late=style({selectors:{'&:where([data-size])':{color:'red'}},color:'green'});
+}
+export const classes=[styles.card().className,styles.row().className,styles.wide().className,styles.tall().className,styles.late().className]`,
+      })
+
+      expect(output.css).toMatchInlineSnapshot(`
+        ".z_Zf5JrJ0{color:red;}
+        .z_Zf5JrJ1{&:where([data-size="sm"]){width:25px;}&:where([data-size="lg"]){width:75px;}}
+        .z_Zf5JrJ2{color:blue;}
+        .z_Zf5JrJ3{height:10px;}@media (min-width: 1px){.z_Zf5JrJ3{height:20px;}}@media (min-width: 9999px){.z_Zf5JrJ3{height:30px;}}
+        .z_Zf5JrJ4{&:where([data-size]){color:red;}}.z_Zf5JrJ4{color:green;}"
+      `)
+
+      const browser = await chromium.launch()
+
+      try {
+        const page = await browser.newPage()
+
+        await page.setContent(
+          `<style>${output.css}</style>${Object.values(output.classes)
+            .map((name) => `<div class="${name}" data-size="lg"></div>`)
+            .join('')}`,
+        )
+
+        expect(
+          await page.locator('div').evaluateAll((elements) =>
+            elements.map((element) => {
+              const style = getComputedStyle(element)
+
+              return [style.color, style.height, style.width]
+            }),
+          ),
+        ).toMatchInlineSnapshot(`
+          [
+            [
+              "rgb(255, 0, 0)",
+              "0px",
+              "75px",
+            ],
+            [
+              "rgb(0, 0, 255)",
+              "0px",
+              "75px",
+            ],
+            [
+              "rgb(0, 0, 0)",
+              "20px",
+              "1264px",
+            ],
+            [
+              "rgb(0, 0, 0)",
+              "20px",
+              "1264px",
+            ],
+            [
+              "rgb(0, 128, 0)",
+              "0px",
+              "1264px",
             ],
           ]
         `)

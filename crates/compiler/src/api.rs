@@ -6,6 +6,7 @@
 #[cfg(feature = "compiler")]
 use crate::compiler::handles;
 use crate::error::Error;
+use crate::internal::schedule::Executor;
 use crate::js;
 
 /// Serializes a failure with the TypeScript error class name and its structured diagnostics.
@@ -123,6 +124,18 @@ fn json(input: &str) -> Result<serde_json::Value, Error> {
 
 /// Runs a named operation. Unknown operations return an error result rather than failing.
 pub fn call(operation: &str, input: &str) -> String {
+    call_with(operation, input, None)
+}
+
+/// Runs a named operation like [`call`], with independent module work on the host's `executor`.
+#[cfg_attr(
+    not(feature = "compiler"),
+    expect(
+        unused_variables,
+        reason = "Only graph compilation has independent work."
+    )
+)]
+pub fn call_with(operation: &str, input: &str, executor: Option<Executor>) -> String {
     match operation {
         #[cfg(feature = "compiler")]
         "contract.dependencies" => json(input)
@@ -134,15 +147,17 @@ pub fn call(operation: &str, input: &str) -> String {
             .and_then(|input| handles::transport(&input))
             .unwrap_or_else(|error| error_json(&error)),
         #[cfg(feature = "compiler")]
-        "graph.compile" => json(input)
-            .and_then(|input| handles::compile(&input))
-            .unwrap_or_else(|error| error_json(&error)),
+        "graph.compile" => {
+            handles::compile(input, executor).unwrap_or_else(|error| error_json(&error))
+        }
         #[cfg(feature = "compiler")]
         "native.compile" => json(input)
             .and_then(|input| handles::native_compile(&input))
             .unwrap_or_else(|error| error_json(&error)),
         #[cfg(feature = "compiler")]
         "source.extract" => crate::compiler::internal::wire::extract(input),
+        #[cfg(feature = "compiler")]
+        "source.scan" => handles::scan(input, executor).unwrap_or_else(|error| error_json(&error)),
         #[cfg(feature = "compiler")]
         "transform.compile" => {
             // JSON text never holds a raw NUL, so a host can append the source after one and

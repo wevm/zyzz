@@ -186,10 +186,9 @@ describe('Vite API page', () => {
     const { path, result } = await vite('vite-overview', config.source)
 
     expect(result.status).toMatchInlineSnapshot(`0`)
-    expect(await viteCss(path)).toMatchInlineSnapshot(`
-      ".z_EQz5kA0{color:red}.z_EQz5kA1{padding:8px}
-      "
-    `)
+    expect(await viteCss(path)).toMatchInlineSnapshot(
+      `".z_EQz5kA0{color:red}.z_EQz5kA1{padding:8px}"`,
+    )
   })
 
   test('keeps authored calls without the compiler', async () => {
@@ -200,10 +199,9 @@ describe('Vite API page', () => {
     )!
 
     expect(result.status).toMatchInlineSnapshot(`0`)
-    expect(await viteCss(path)).toMatchInlineSnapshot(`
-      ".z-content-_5b__5b__22_color_22__2c__22_red_22__2c_false_5d__2c__5b__22_padding_22__2c__22_8px_22__2c_false_5d__5d_{color:red;padding:8px}
-      "
-    `)
+    expect(await viteCss(path)).toMatchInlineSnapshot(
+      `".z-content-_5b__5b__22_color_22__2c__22_red_22__2c_false_5d__2c__5b__22_padding_22__2c__22_8px_22__2c_false_5d__5d_{color:red;padding:8px}"`,
+    )
     expect(
       (
         await Fs.readFile(Path.join(path, 'dist/assets', javascript), 'utf8')
@@ -227,10 +225,9 @@ global({ body: { color: 'rebeccapurple' } })
     })
 
     expect(result.status).toMatchInlineSnapshot(`0`)
-    expect(await viteCss(path)).toMatchInlineSnapshot(`
-      ".z_EQz5kA0{color:red}.z_EQz5kA1{padding:8px}
-      "
-    `)
+    expect(await viteCss(path)).toMatchInlineSnapshot(
+      `".z_EQz5kA0{color:red}.z_EQz5kA1{padding:8px}"`,
+    )
   })
 
   test('compiles an included source directory', async () => {
@@ -251,10 +248,9 @@ document.body.className = badge().className
     })
 
     expect(result.status).toMatchInlineSnapshot(`0`)
-    expect(await viteCss(path)).toMatchInlineSnapshot(`
-      ".z_Svh2KD0{margin:4px}
-      "
-    `)
+    expect(await viteCss(path)).toMatchInlineSnapshot(
+      `".z_Svh2KD0{margin:4px}"`,
+    )
   })
 
   test('emits no CSS for native output', async () => {
@@ -338,10 +334,9 @@ namespace styles {
     })
 
     expect(result.status).toMatchInlineSnapshot(`0`)
-    expect(await viteCss(path)).toMatchInlineSnapshot(`
-      ".z_nhSIc30{border-radius:8px}
-      "
-    `)
+    expect(await viteCss(path)).toMatchInlineSnapshot(
+      `".zr8X{border-radius:8px}"`,
+    )
   })
 
   test('lets plugins tell development scans from module imports', async () => {
@@ -386,10 +381,9 @@ process.exit()`,
     const { path, result } = await vite('vite-targets', config.source)
 
     expect(result.status).toMatchInlineSnapshot(`0`)
-    expect(await viteCss(path)).toMatchInlineSnapshot(`
-      ".z_EQz5kA0{color:red}.z_EQz5kA1{padding:8px}
-      "
-    `)
+    expect(await viteCss(path)).toMatchInlineSnapshot(
+      `".z_EQz5kA0{color:red}.z_EQz5kA1{padding:8px}"`,
+    )
   })
 
   test('builds a server entry with a node target', async () => {
@@ -1575,7 +1569,7 @@ describe('integration API examples', () => {
       { cwd: root, encoding: 'utf8', timeout: 60_000 },
     )
 
-    expect(checked.length).toMatchInlineSnapshot(`37`)
+    expect(checked.length).toMatchInlineSnapshot(`38`)
     expect(result.stdout + result.stderr).toMatchInlineSnapshot(`""`)
     expect(result.status).toMatchInlineSnapshot(`0`)
   }, 120_000)

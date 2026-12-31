@@ -5,21 +5,21 @@
 import * as Namespaces from '../compiler/internal/Namespaces.js'
 import * as AtRules from '../compiler/internal/AtRules.js'
 import * as Catalogs from '../compiler/internal/Catalogs.js'
+import { ExtractError } from '../compiler/internal/ExtractError.js'
 import * as Results from '../compiler/internal/Results.js'
+import * as Rules from '../compiler/internal/Rules.js'
 import * as Contracts from '../node/internal/Contracts.js'
 import * as Mapping from '@jridgewell/gen-mapping'
 import * as Lightning from 'lightningcss'
 import * as Crypto from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import * as Fs from 'node:fs/promises'
 import * as Path from 'node:path'
 import * as Reset from '../node/Reset.js'
 import * as Vlq from '../internal/Vlq.js'
 import { createRequire, isBuiltin } from 'node:module'
-import * as Parser from 'oxc-parser'
-import * as Walker from 'oxc-walker'
 import * as Snapshot from '../node/internal/Snapshot.js'
-import * as Scope from '../compiler/internal/Scope.js'
+import * as Scan from '../compiler/internal/Scan.js'
 import type {
   DevEnvironment,
   Environment,
@@ -30,7 +30,6 @@ import type {
   ViteDevServer,
 } from 'vite'
 import * as Graph from '../compiler/Graph.js'
-import * as Source from '../compiler/Source.js'
 import * as ClassName from '../web/internal/ClassName.js'
 import * as ThemeRules from '../web/internal/Themes.js'
 
@@ -108,10 +107,15 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
   /**
    * Watches a compile input from a hook. Vite checks the filesystem each time a file outside its
    * root is watched, and every compile reads the same package files, so development watches
-   * each of those once.
+   * each of those once. A single build watches nothing.
    */
-  function watcher(context: { addWatchFile: (id: string) => void }) {
+  function watcher(context: {
+    addWatchFile: (id: string) => void
+    meta: { watchMode: boolean }
+  }) {
     return (file: string) => {
+      if (!context.meta.watchMode) return
+
       if (devServer && !file.startsWith(`${devServer.config.root}/`)) {
         if (watching.has(file)) return
 
@@ -198,8 +202,10 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
     let value = projects.get(environment)
     if (!value) {
       value = {
+        compiled: new Map(),
         compiler: Graph.create(),
         contracts: Object.create(null),
+        contributed: undefined,
         fallback: Graph.create(),
         imports: Object.create(null),
         modules: Object.create(null),
@@ -213,30 +219,45 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
   }
 
   /**
-   * Development merges every module a transform reaches into one graph per environment, so
-   * modules compile once per change instead of once per importer. A module's output depends only
-   * on its own import closure, so the merged graph returns the output a closure compile would.
-   * Transforms that merge changes in one event loop turn share one compile. While some other
-   * module fails, the requested closure compiles alone and reports only its own errors, as before.
+   * Adds a walk's modules to an environment's graph, which compiles again when any changed. In a
+   * build, `own` names the transformed module, the only one whose text the walk may replace. An
+   * importer can finish reading a module from disk after earlier plugins rewrote it.
    */
-  async function compileProject(
-    environment: Environment,
-    input: Graph.compile.Options,
-    id: string,
+  function merge(
+    value: Project,
+    input: Pick<Graph.compile.Options, 'contracts' | 'imports' | 'modules'>,
+    own?: string,
   ) {
-    const value = project(environment)
+    const held = (module: string) =>
+      own !== undefined &&
+      module !== own &&
+      Object.hasOwn(value.modules, module)
 
-    if (value.outcome === undefined) value.stale = true
+    for (const [module, record] of Object.entries(input.imports ?? {})) {
+      // A walk resolves only the packed dependencies it reached, so a contract's records add up.
+      const resolutions = Object.hasOwn(input.modules, module)
+        ? record
+        : { ...value.imports[module], ...record }
 
-    for (const [module, source] of Object.entries(input.modules))
-      if (value.modules[module] !== source) {
-        value.modules[module] = source
+      if (!held(module) && !same(value.imports[module], resolutions)) {
+        // An earlier plugin can drop an import that the text on disk authored, which still scopes
+        // documents, so the links keep those of every version a build merged.
+        const targets = new Set(
+          Object.hasOwn(value.imports, module) ? links.get(module) : undefined,
+        )
+
+        for (const target of Object.values(resolutions))
+          if (target !== null) targets.add(target)
+
+        links.set(module, targets)
+        value.imports[module] = resolutions
         value.stale = true
       }
+    }
 
-    for (const [module, resolutions] of Object.entries(input.imports ?? {}))
-      if (!same(value.imports[module], resolutions)) {
-        value.imports[module] = resolutions
+    for (const [module, source] of Object.entries(input.modules))
+      if (!held(module) && value.modules[module] !== source) {
+        value.modules[module] = source
         value.stale = true
       }
 
@@ -245,8 +266,25 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
         value.contracts[module] = contract
         value.stale = true
       }
+  }
 
-    if (value.stale)
+  /**
+   * Compiles every module a transform reaches in one graph per environment, so modules compile
+   * once per change instead of once per importer. A module's output depends only on its own import
+   * closure, so the merged graph returns the output a closure compile would. Transforms that merge
+   * changes in one event loop turn share one compile. While some other module fails, the requested
+   * closure compiles alone and reports only its own errors, as before.
+   */
+  async function compileProject(
+    environment: Environment,
+    input: Graph.compile.Options,
+    id: string,
+  ) {
+    const value = project(environment)
+
+    merge(value, input, environment.mode === 'dev' ? undefined : id)
+
+    if (value.stale || value.outcome === undefined)
       await (value.pending ??= new Promise<void>((resolve) =>
         setImmediate(() => {
           value.pending = undefined
@@ -274,7 +312,173 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
     if ('result' in outcome && Object.hasOwn(outcome.result.modules, id))
       return outcome.result
 
-    return value.fallback.compile(input)
+    if (environment.mode === 'dev') return value.fallback.compile(input)
+
+    // A build's walk stops at merged modules, so the graph supplies the rest of the closure.
+    const closure = new Set([
+      id,
+      ...[...(contributionFiles.get(environment) ?? [])].map(sourceId),
+    ])
+
+    for (const module of closure)
+      for (const target of Object.values(value.imports[module] ?? {}))
+        if (target !== null) closure.add(target)
+
+    const pick = <value>(record: Readonly<Record<string, value>>) =>
+      Object.fromEntries(
+        Object.entries(record).filter(([module]) => closure.has(module)),
+      )
+
+    return value.fallback.compile({
+      ...input,
+      contracts: pick(value.contracts),
+      imports: pick(value.imports),
+      modules: pick(value.modules),
+    })
+  }
+
+  /**
+   * The output a build's merged graph holds for a module that an importer's closure or its own
+   * transform merged with the text Vite transformed. Its whole closure merged with it, so
+   * neither its transform nor its stylesheet needs another walk.
+   */
+  function settled(entry: Entry): Compiled | undefined {
+    if (entry.environment.mode === 'dev') return undefined
+
+    const value = projects.get(entry.environment)
+    const id = sourceId(entry.file)
+
+    if (
+      !value?.outcome ||
+      value.stale ||
+      !('result' in value.outcome) ||
+      value.modules[id] !== entry.source
+    )
+      return undefined
+
+    const output = value.outcome.result.modules[id]
+
+    return output && { imports: value.imports, output }
+  }
+
+  /**
+   * The rules of a build's modules, each module after the modules it imports, so an override
+   * follows what it overrides. Chunks list their modules in execution order.
+   */
+  function rules(
+    environment: Environment,
+    chunks: Readonly<Record<string, Rollup.RenderedChunk>>,
+  ) {
+    const { compiled, imports } = project(environment)
+    const bundled = new Set<string>()
+    const order = new Set<string>()
+    const rendered = new Set<string>()
+    const visited = new Set<string>()
+
+    function visit(id: string) {
+      if (visited.has(id)) return
+
+      visited.add(id)
+
+      for (const target of Object.values(imports[id] ?? {}))
+        if (target !== null) visit(target)
+
+      if (compiled.has(id)) order.add(id)
+    }
+
+    function render(name: string) {
+      const chunk = chunks[name]
+      if (!chunk || rendered.has(name)) return
+
+      rendered.add(name)
+
+      for (const imported of chunk.imports) render(imported)
+
+      for (const module of chunk.moduleIds) {
+        const id = sourceId(normalize(module))
+
+        bundled.add(id)
+        visit(id)
+      }
+    }
+
+    for (const name of Object.keys(chunks)) render(name)
+
+    // Tree-shaking drops a module without side effects once its importers hold its class names,
+    // so its rules follow the names that bundled code mentions.
+    let named: Set<string> | undefined
+
+    function mentions(rule: string) {
+      // Conditions around the rule can name authored classes, as in `@supports selector(.a)`.
+      const name = /^(?:@[^{]*\{)*(?:[\w-]+\|\*)?\.([\w-]+)/.exec(rule)?.[1]
+      if (name === undefined) return true
+
+      named ??= new Set(
+        [...bundled].flatMap(
+          (id) => compiled.get(id)?.code.match(/[\w-]+/g) ?? [],
+        ),
+      )
+      return named.has(name)
+    }
+
+    return Rules.sheet(
+      [...order].flatMap((id) => {
+        const lines = compiled.get(id)!.css.split('\n')
+
+        return bundled.has(id) ? lines : lines.filter(mentions)
+      }),
+    )
+  }
+
+  /** Whether a build or server reads source maps. As in Vite's own plugins, other builds skip them. */
+  function mapped(environment: Environment) {
+    return environment.mode !== 'build' || !!environment.config.build.sourcemap
+  }
+
+  /** Copies a map for Vite, naming its sources by their files instead of portable identities. */
+  function physical(map: Mapping.EncodedSourceMap) {
+    return {
+      file: map.file,
+      mappings: map.mappings,
+      names: [...map.names],
+      sources: map.sources.map((source) =>
+        source === null ? null : (sourceFile(source) ?? source),
+      ),
+      sourcesContent: map.sourcesContent && [...map.sourcesContent],
+      version: map.version,
+    }
+  }
+
+  /**
+   * Merges a build's contribution sources and their closures into its graph once. Every graph of
+   * a build holds them, and each module compile waits for them before it merges its own closure.
+   */
+  function contribute(environment: Environment, host: Host) {
+    const value = project(environment)
+
+    return (value.contributed ??= (async () => {
+      const sources = await discover(environment, host)
+      const walked = walk(environment, host)
+      const files = [...sources].filter(([file]) =>
+        contributionFiles.get(environment)?.has(file),
+      )
+
+      // The walk below visits sources in order, so their lookups start together first.
+      for (const [file, source] of files)
+        walked.prefetch(
+          file,
+          snapshot(environment).scan({ moduleId: sourceId(file), source }),
+        )
+
+      for (const [file, source] of files)
+        await walked.visit(
+          file,
+          entries(environment).get(file)?.source ?? source,
+        )
+
+      await walked.dependencies()
+      merge(value, walked)
+    })())
   }
 
   const discoveries = new WeakMap<Environment, Promise<Map<string, string>>>()
@@ -284,16 +488,17 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
   const assets = new Map<string, string>()
   const catalogs = new Map<string, Catalogs.Catalog>()
   const edges = new Map<string, ReadonlySet<string>>()
-  const graphs = new Map<string, ReadonlySet<string>>()
+  // The modules and contracts each merged module imports, which scope built documents.
+  const links = new Map<string, ReadonlySet<string>>()
   const initializers = new WeakMap<Environment, Entry>()
   const sourceEntrypoints = new Set<string>()
   const identities = new Map<string, string>()
   const exclusions = new Map<string, boolean>()
   // Every compile checks each import against the source directories.
   const roots = new Map<string, string | undefined>()
-  const lazyImports = new WeakMap<Parser.ParseResult, string[]>()
   const nestedPackages = new Map<string, boolean>()
-  const contributions = new Map<string, boolean>()
+  // Directories whose files discovery reads.
+  const walks = new Map<string, boolean>()
   let directories: readonly string[]
   // The directories discovery walks, and the include patterns that narrow it.
   let scopes: readonly string[]
@@ -322,6 +527,18 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
     if (!value) {
       value = new Map()
       anchors.set(environment, value)
+    }
+
+    return value
+  }
+
+  /** Module text by file, which a build and the compiles between two watcher events read once. */
+  function texts(environment: Environment) {
+    let value = reads.get(environment)
+
+    if (!value) {
+      value = new Map()
+      reads.set(environment, value)
     }
 
     return value
@@ -369,6 +586,8 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
   }
 
   function resource(id: string) {
+    if (!id.includes('?')) return false
+
     const query = id.split('?')[1]?.split('#')[0]
 
     return (
@@ -415,11 +634,13 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
   }
 
   function sourceRoot(file: string) {
-    if (roots.has(file)) return roots.get(file)
+    // A file belongs to the source directory that holds its own directory.
+    const parent = Path.dirname(file)
+    if (roots.has(parent)) return roots.get(parent)
 
-    const root = directories.find((directory) => contains(directory, file))
+    const root = directories.find((directory) => contains(directory, parent))
 
-    roots.set(file, root)
+    roots.set(parent, root)
     return root
   }
 
@@ -463,29 +684,37 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
         for (const directory of scopes)
           files.push(...(await collect(directory)))
 
-        // Reads stay in batches under low descriptor limits.
-        const texts: string[] = []
+        if (environment.mode === 'build') {
+          const cached = texts(environment)
 
-        for (let start = 0; start < files.length; start += 64)
-          texts.push(
-            ...(await Promise.all(
-              files
-                .slice(start, start + 64)
-                .map((file) => Fs.readFile(file, 'utf8')),
-            )),
-          )
+          // A build waits for every source, and blocking reads take a fraction of the time.
+          for (const file of files) {
+            const source = readFileSync(file, 'utf8')
 
-        for (const [index, file] of files.entries()) {
-          const source = texts[index]!
-
-          sources.set(file, source)
-
-          if (
-            contributes(environment, file, source) ||
-            (environment.mode === 'build' && interpolates(source))
-          )
-            eagerFiles.add(file)
+            sources.set(file, source)
+            if (!cached.has(file)) cached.set(file, source)
+          }
         }
+        // Reads stay in batches under low descriptor limits.
+        else
+          for (let start = 0; start < files.length; start += 64) {
+            const batch = files.slice(start, start + 64)
+            const read = await Promise.all(
+              batch.map((file) => Fs.readFile(file, 'utf8')),
+            )
+
+            for (const [index, file] of batch.entries())
+              sources.set(file, read[index]!)
+          }
+
+        snapshot(environment).scanAll(
+          Object.fromEntries(
+            [...sources].map(([file, source]) => [sourceId(file), source]),
+          ),
+        )
+
+        for (const [file, source] of sources)
+          if (joins(environment, file, source)) eagerFiles.add(file)
 
         return sources
       })()
@@ -516,22 +745,11 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
     return value
   }
 
+  /** Whether discovery reads a file. Watcher events also reach files that it never walked. */
   function eager(file: string, environment: Environment) {
-    // Watcher events reach files outside the scopes that discovery walked.
-    if (!scopes.some((scope) => contains(scope, file))) return false
-    if (scoped && !scoped(file)) return false
-
-    const directory = sourceRoot(file)
-
-    // Watcher events reach files below nested packages that discovery never visited.
-    for (
-      let parent = Path.dirname(file);
-      directory !== undefined && parent !== directory;
-      parent = Path.dirname(parent)
-    )
-      if (nested(parent)) return false
-
     return (
+      discovers(Path.dirname(file)) &&
+      (!scoped || scoped(file)) &&
       eligible(file) &&
       file !== environment.config.configFile &&
       !environment.config.configFileDependencies.includes(file) &&
@@ -539,166 +757,59 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       !(
         environment.config.consumer === 'client' &&
         /\.server\.[cm]?[jt]sx?$/.test(file)
-      ) &&
-      !Path.relative(sourceRoot(file)!, file)
-        .split(Path.sep)
-        .some((part) =>
-          ['test', 'tests', '__tests__', 'fixtures', '__fixtures__'].includes(
-            part,
-          ),
-        )
+      )
     )
   }
 
   /**
-   * Whether a discovered source calls a stylesheet contribution. Every environment discovers the
-   * same sources, and the compile that visits one reuses the syntax parsed here.
+   * Whether discovery reads a directory's files: one inside its scopes, outside nested packages
+   * and tests.
    */
-  function contributes(environment: Environment, file: string, source: string) {
-    // TypeScript modules retry with assertion grammar where TSX syntax fails, so the same text can
-    // parse differently by extension.
-    const key = `${/\.[cm]?ts$/.test(file) ? 'ts' : 'tsx'}\0${source}`
-    let value = contributions.get(key)
+  function discovers(directory: string) {
+    let value = walks.get(directory)
 
     if (value === undefined) {
-      if (contributions.size > 4096) contributions.clear()
+      value = (() => {
+        if (!scopes.some((scope) => contains(scope, directory))) return false
 
-      value = scanContributions(
-        snapshot(environment).parse({ moduleId: sourceId(file), source })
-          .program,
-      )
-      contributions.set(key, value)
+        const source = directories.find((item) => contains(item, directory))
+        if (source === undefined) return false
+
+        for (
+          let parent = directory;
+          parent !== source;
+          parent = Path.dirname(parent)
+        )
+          if (nested(parent)) return false
+
+        return !Path.relative(source, directory)
+          .split(Path.sep)
+          .some((part) =>
+            ['test', 'tests', '__tests__', 'fixtures', '__fixtures__'].includes(
+              part,
+            ),
+          )
+      })()
+      walks.set(directory, value)
     }
 
     return value
   }
 
-  function scanContributions(program: Parser.ParseResult['program']) {
-    const imports = new Map<number, string>()
-
-    for (const node of program.body) {
-      if (node.type !== 'ImportDeclaration' || node.importKind === 'type')
-        continue
-
-      for (const specifier of node.specifiers) {
-        if (
-          specifier.type !== 'ImportSpecifier' ||
-          specifier.importKind === 'type'
-        )
-          continue
-
-        const name =
-          specifier.imported.type === 'Identifier'
-            ? specifier.imported.name
-            : specifier.imported.value
-
-        if (
-          node.source.value === 'zyzz/web'
-            ? [
-                'colorProfile',
-                'counterStyle',
-                'cssFunction',
-                'customMedia',
-                'fontFace',
-                'fontFeatureValues',
-                'fontPaletteValues',
-                'global',
-                'importCss',
-                'keyframes',
-                'layers',
-                'namespace',
-                'page',
-                'positionTry',
-                'viewTransition',
-              ].includes(name)
-            : name === 'Config' || node.source.value !== 'zyzz'
-        )
-          imports.set(specifier.start, name)
-      }
-    }
-    // Local call imports are candidates; Graph follows their re-exports before emission.
-
-    if (!imports.size) return false
-
-    const scopeTracker = new Scope.Tracker({ preserveExitedScopes: true })
-
-    Walker.walk(program, { scopeTracker })
-    scopeTracker.freeze()
-
-    let found = false
-
-    Walker.walk(program, {
-      scopeTracker,
-      enter(node) {
-        if (node.type !== 'CallExpression') return
-
-        const callee = node.callee
-
-        if (callee.type === 'Identifier') {
-          const binding = scopeTracker.getDeclaration(callee.name)
-
-          if (
-            binding?.type === 'Import' &&
-            imports.has(binding.node.start) &&
-            imports.get(binding.node.start) !== 'Config'
-          )
-            found = true
-        } else if (
-          callee.type === 'MemberExpression' &&
-          callee.object.type === 'Identifier' &&
-          !callee.computed &&
-          callee.property.type === 'Identifier' &&
-          callee.property.name === 'create'
-        ) {
-          const binding = scopeTracker.getDeclaration(callee.object.name)
-          const argument = node.arguments[0]
-
-          if (
-            binding?.type === 'Import' &&
-            imports.get(binding.node.start) === 'Config' &&
-            argument?.type === 'ObjectExpression' &&
-            argument.properties.some(
-              (property) =>
-                property.type === 'Property' &&
-                (property.key.type === 'Identifier'
-                  ? property.key.name === 'layers'
-                  : property.key.type === 'Literal' &&
-                    property.key.value === 'layers'),
-            )
-          )
-            found = true
-        }
-      },
-    })
-
-    return found
-  }
-
   /**
-   * Whether a source may interpolate a style definition into a selector key. Builds compile
-   * these files in every graph, so each graph sees every selector that names a definition.
+   * Whether a discovered source joins every graph: one that may contribute shared rules, and in
+   * builds, one that may interpolate a style definition into a selector key, so each graph sees
+   * every selector that names a definition.
    */
-  function interpolates(source: string) {
-    if (!source.includes('${')) return false
-
-    const { program } = Parser.parseSync('source.tsx', source, {
-      sourceType: 'module',
-    })
-    let found = false
-
-    Walker.walk(program, {
-      enter(node) {
-        if (
-          node.type === 'Property' &&
-          node.computed &&
-          node.key.type === 'TemplateLiteral' &&
-          node.key.expressions.length
-        )
-          found = true
-      },
+  function joins(environment: Environment, file: string, source: string) {
+    const scan = snapshot(environment).scan({
+      moduleId: sourceId(file),
+      source,
     })
 
-    return found
+    return (
+      scan.contributes || (environment.mode === 'build' && scan.interpolates)
+    )
   }
 
   async function updateDiscovery(
@@ -728,8 +839,10 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
     // A manifest added or removed moves a nested-package boundary for later watcher events.
     // Sources discovery already collected keep their status until the server restarts.
-    if (event !== 'update' && Path.basename(file) === 'package.json')
+    if (event !== 'update' && Path.basename(file) === 'package.json') {
       nestedPackages.clear()
+      walks.clear()
+    }
 
     if (cache) {
       if (resolvable) cache.resolutions.clear()
@@ -779,10 +892,7 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
       sources.set(file, source)
 
-      if (
-        contributes(environment, file, source) ||
-        (environment.mode === 'build' && interpolates(source))
-      )
+      if (joins(environment, file, source))
         contributionFiles.get(environment)?.add(file)
       else contributionFiles.get(environment)?.delete(file)
     }
@@ -863,12 +973,15 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
     return output
   }
 
-  async function compileEntry(
-    entry: Entry,
+  /**
+   * Reads modules with their import closures into one compile input. Within a build's merged graph
+   * a walk stops at the modules the graph already holds, whose closures merged with them.
+   */
+  function walk(
+    environment: Environment,
     host: Host,
-    code?: string,
-    allSources = false,
     everything = false,
+    merged?: Project,
   ) {
     // Every compile visits the discovered project, so modules share lookups. Watcher events
     // drop the resolutions and contracts a change can affect. Full-project compiles look up
@@ -881,66 +994,59 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       }
       if (everything) return fresh
 
-      let value = lookups.get(entry.environment)
+      let value = lookups.get(environment)
       if (!value) {
         value = fresh
-        lookups.set(entry.environment, value)
+        lookups.set(environment, value)
       }
       return value
     })()
 
     // Full-project compiles walk afresh, as they look up afresh.
-    const memos = everything ? undefined : importEdges(entry.environment)
+    const memos = everything ? undefined : importEdges(environment)
 
-    async function resolve(source: string, importer: string) {
-      if (isBuiltin(source)) return { id: source, external: true }
-
+    /** Starts a lookup, or joins the one that modules of this environment share. */
+    function lookup(source: string, importer: string) {
       const key = `${importer}\0${source}`
       let pending = cache.resolutions.get(key)
+
       if (!pending) {
         pending = host.resolve(source, importer)
         cache.resolutions.set(key, pending)
         pending.catch(() => cache.resolutions.delete(key))
       }
 
-      const resolved = await pending
+      return pending
+    }
+
+    async function resolve(source: string, importer: string) {
+      if (isBuiltin(source)) return { id: source, external: true }
+
+      const resolved = await lookup(source, importer)
       if (!resolved) return resolved
 
-      if (entry.environment.mode === 'dev') {
+      if (environment.mode === 'dev') {
         const source = optimized().get(resolved.id.split('?')[0]!)
         if (source) return { ...resolved, id: source }
       }
 
-      return { ...resolved, id: normalize(resolved.id) }
+      const id = normalize(resolved.id)
+
+      return id === resolved.id ? resolved : { ...resolved, id }
     }
 
     /**
      * Starts the lookups of a module's static imports, which an ordered walk then settles. A
      * lookup that fails leaves no cached result, so the walk reports it.
      */
-    function prefetch(file: string, program: Parser.ParseResult['program']) {
-      for (const node of program.body) {
+    function prefetch(file: string, scan: Scan.Module) {
+      for (const [specifier] of scan.imports)
         if (
-          node.type !== 'ImportDeclaration' &&
-          node.type !== 'ExportNamedDeclaration' &&
-          node.type !== 'ExportAllDeclaration'
+          specifier !== 'zyzz' &&
+          !specifier.startsWith('zyzz/') &&
+          !isBuiltin(specifier)
         )
-          continue
-
-        const specifier = node.source?.value
-
-        if (
-          specifier === undefined ||
-          (node.type === 'ImportDeclaration'
-            ? node.importKind
-            : node.exportKind) === 'type' ||
-          specifier === 'zyzz' ||
-          specifier.startsWith('zyzz/')
-        )
-          continue
-
-        resolve(specifier, file).catch(() => undefined)
-      }
+          lookup(specifier, file)
     }
 
     // Optimized dependency sources by bundled file, indexed once per compile rather than
@@ -952,7 +1058,6 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
       indexed = new Map()
 
-      const environment = entry.environment
       const metadata =
         environment.mode === 'dev'
           ? environment.depsOptimizer?.metadata
@@ -989,7 +1094,7 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
         pending = packages
           .read(file, {
             read: async (path) => {
-              const source = await snapshot(entry.environment).read(path)
+              const source = await snapshot(environment).read(path)
               read.add(path)
               return source
             },
@@ -1024,23 +1129,18 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       host.watch(file)
 
       const id = sourceId(file)
-      let cached = reads.get(entry.environment)
-      if (!cached) {
-        cached = new Map()
-        reads.set(entry.environment, cached)
-      }
+      const cached = texts(environment)
       // Earlier plugins can rewrite a module before this one sees it, as router plugins drop
       // server routes from client route trees. Its importers read the code Vite transformed, so
       // every graph in the environment holds one version of each module.
       // Full-project compilation must not reuse reads from concurrent module transforms.
       const text =
         source ??
-        (everything
-          ? undefined
-          : entries(entry.environment).get(file)?.source) ??
+        (everything ? undefined : entries(environment).get(file)?.source) ??
         (everything ? undefined : cached.get(file)) ??
-        (await snapshot(entry.environment).read(file))
+        (await snapshot(environment).read(file))
       if (!everything) cached.set(file, text)
+      if (merged?.modules[id] === text) return
 
       modules[id] = text
 
@@ -1069,43 +1169,11 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
       imports[id] = resolutions
 
-      const parsed = snapshot(entry.environment).parse({
-        moduleId: id,
-        source: text,
-      })
+      const scan = snapshot(environment).scan({ moduleId: id, source: text })
 
-      prefetch(file, parsed.program)
+      prefetch(file, scan)
 
-      for (const node of parsed.program.body) {
-        if (
-          (node.type !== 'ImportDeclaration' &&
-            node.type !== 'ExportNamedDeclaration' &&
-            node.type !== 'ExportAllDeclaration') ||
-          !node.source
-        )
-          continue
-
-        if (
-          node.type === 'ImportDeclaration'
-            ? node.importKind === 'type'
-            : node.exportKind === 'type'
-        )
-          continue
-
-        if (
-          'specifiers' in node &&
-          node.specifiers.length &&
-          node.specifiers.every((specifier) =>
-            specifier.type === 'ImportSpecifier'
-              ? specifier.importKind === 'type'
-              : specifier.type === 'ExportSpecifier' &&
-                specifier.exportKind === 'type',
-          )
-        )
-          continue
-
-        const specifier = node.source.value
-
+      for (const [specifier, start, end] of scan.imports) {
         // Zyzz authoring and runtime entrypoints are handled by the static transform.
         if (
           specifier === 'zyzz' ||
@@ -1127,13 +1195,13 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
             continue
           }
 
-          throw new Source.ExtractError([
+          throw new ExtractError([
             {
               code: 'unsupported_syntax',
-              end: node.end,
+              end,
               message: `Unable to resolve ${JSON.stringify(specifier)}`,
               source: file,
-              start: node.start,
+              start,
             },
           ])
         }
@@ -1185,26 +1253,9 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       }
 
       // Lazy imports stay outside this compile but scope the documents that load them.
-      let specifiers = lazyImports.get(parsed)
-      if (!specifiers) {
-        specifiers = []
-        const collected = specifiers
-        Walker.walk(parsed.program, {
-          enter(node) {
-            if (
-              node.type === 'ImportExpression' &&
-              node.source.type === 'Literal' &&
-              typeof node.source.value === 'string'
-            )
-              collected.push(node.source.value)
-          },
-        })
-        lazyImports.set(parsed, specifiers)
-      }
-
       const targets = new Set<string>()
 
-      for (const specifier of specifiers) {
+      for (const specifier of scan.dynamic) {
         if (specifier === 'zyzz' || specifier.startsWith('zyzz/')) continue
 
         const resolved = await resolve(specifier, file)
@@ -1217,22 +1268,104 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       memos?.set(file, { lazy: targets, resolutions, steps, text })
     }
 
-    await visit(entry.file, code)
+    const loaded = new Set<string>()
 
-    const connected = new Set(files)
-    const entryContracts = new Set(Object.keys(contracts))
+    async function expand(id: string): Promise<void> {
+      if (loaded.has(id)) return
+
+      loaded.add(id)
+
+      for (const dependency of stylesheetDependencies(id, contracts[id]!)) {
+        let owner = id
+
+        for (const specifier of dependency) {
+          if (
+            typeof specifier !== 'string' ||
+            !specifier ||
+            specifier.includes('\0')
+          )
+            throw new Error('Invalid packed stylesheet dependency.')
+
+          const target = await resolve(specifier, owner)
+          if (!target || !Path.isAbsolute(target.id))
+            throw new Error('Unable to resolve packed stylesheet dependency.')
+
+          imports[owner] ??= Object.create(null)
+          imports[owner]![specifier] = target.id
+
+          contracts[target.id] ??= (await readContract(
+            target.id.split(/[?#]/)[0]!,
+            true,
+          ))!
+
+          await expand(target.id)
+          owner = target.id
+        }
+      }
+    }
+
+    /** Reads the packed stylesheets that the contracts read so far depend on. */
+    async function dependencies() {
+      for (const id of Object.keys(contracts)) await expand(id)
+    }
+
+    return {
+      contracts,
+      dependencies,
+      files,
+      imports,
+      lazy,
+      modules,
+      prefetch,
+      readContract,
+      resolve,
+      visit,
+    }
+  }
+
+  async function compileEntry(
+    entry: Entry,
+    host: Host,
+    code?: string,
+    allSources = false,
+    everything = false,
+  ) {
     // The merged graph keeps every module an earlier compile reached, and a module's output
     // depends only on its own closure, so a build compiles each module once instead of once per
     // importer. In development, contribution sources join through the shared stylesheet's
-    // compile, so a module compile neither waits for discovery nor walks them. Builds still add
-    // every selector-interpolating source to each graph during discovery, and compile the shared
-    // stylesheet from its own closure so it does not depend on which modules merged first.
+    // compile, so a module compile neither waits for discovery nor walks them. Builds merge them
+    // before any module compiles, and compile the shared stylesheet from its own closure so it
+    // does not depend on which modules merged first.
     const merged =
       !native &&
       !everything &&
       (entry.environment.mode === 'dev' || !allSources)
+    const built =
+      merged && entry.environment.mode !== 'dev'
+        ? project(entry.environment)
+        : undefined
+
+    // Contributions merge first, so their text on disk never replaces code that earlier plugins
+    // rewrote for this transform.
+    if (built) await contribute(entry.environment, host)
+
+    const {
+      contracts,
+      dependencies,
+      files,
+      imports,
+      lazy,
+      modules,
+      prefetch,
+      readContract,
+      resolve,
+      visit,
+    } = walk(entry.environment, host, everything, built)
+
+    await visit(entry.file, code)
+
     const sources =
-      merged && !allSources && entry.environment.mode === 'dev'
+      merged && !allSources
         ? new Map<string, string>()
         : await discover(entry.environment, host)
 
@@ -1241,10 +1374,10 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       if (allSources || contributionFiles.get(entry.environment)?.has(file))
         prefetch(
           file,
-          snapshot(entry.environment).parse({
+          snapshot(entry.environment).scan({
             moduleId: sourceId(file),
             source,
-          }).program,
+          }),
         )
 
     for (const [file, source] of sources) {
@@ -1253,61 +1386,15 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       const selected = contributionFiles.get(entry.environment)?.has(file)
 
       if (allSources) {
-        const { program } = snapshot(entry.environment).parse({
+        const scan = snapshot(entry.environment).scan({
           moduleId: sourceId(file),
           source,
         })
-        const dynamic: import('@oxc-project/types').ImportExpression[] = []
 
-        Walker.walk(program, {
-          enter(node) {
-            if (
-              node.type === 'ImportExpression' &&
-              node.source.type === 'Literal' &&
-              typeof node.source.value === 'string'
-            )
-              dynamic.push(node)
-          },
-        })
-
-        for (const node of [...program.body, ...dynamic]) {
-          if (
-            (node.type !== 'ImportExpression' &&
-              node.type !== 'ImportDeclaration' &&
-              node.type !== 'ExportNamedDeclaration' &&
-              node.type !== 'ExportAllDeclaration') ||
-            !node.source
-          )
-            continue
-
-          if (
-            node.type === 'ImportExpression'
-              ? false
-              : node.type === 'ImportDeclaration'
-                ? node.importKind === 'type'
-                : node.exportKind === 'type'
-          )
-            continue
-
-          if (
-            'specifiers' in node &&
-            node.specifiers.length &&
-            node.specifiers.every((specifier) =>
-              specifier.type === 'ImportSpecifier'
-                ? specifier.importKind === 'type'
-                : specifier.type === 'ExportSpecifier' &&
-                  specifier.exportKind === 'type',
-            )
-          )
-            continue
-
-          if (
-            node.source.type !== 'Literal' ||
-            typeof node.source.value !== 'string'
-          )
-            continue
-
-          const specifier = node.source.value
+        for (const specifier of [
+          ...scan.imports.map((record) => record[0]),
+          ...scan.dynamic,
+        ]) {
           if (
             specifier === 'zyzz' ||
             (specifier.startsWith('zyzz/') && specifier !== 'zyzz/default')
@@ -1349,49 +1436,7 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       else if (selected) await visit(file, source)
     }
 
-    const loaded = new Set<string>()
-
-    async function dependencies(id: string): Promise<void> {
-      if (loaded.has(id)) return
-
-      loaded.add(id)
-
-      for (const dependency of stylesheetDependencies(id, contracts[id]!)) {
-        let owner = id
-
-        for (const specifier of dependency) {
-          if (
-            typeof specifier !== 'string' ||
-            !specifier ||
-            specifier.includes('\0')
-          )
-            throw new Error('Invalid packed stylesheet dependency.')
-
-          const target = await resolve(specifier, owner)
-          if (!target || !Path.isAbsolute(target.id))
-            throw new Error('Unable to resolve packed stylesheet dependency.')
-
-          imports[owner] ??= Object.create(null)
-          imports[owner]![specifier] = target.id
-
-          contracts[target.id] ??= (await readContract(
-            target.id.split(/[?#]/)[0]!,
-            true,
-          ))!
-
-          await dependencies(target.id)
-          owner = target.id
-        }
-      }
-    }
-
-    for (const id of Object.keys(contracts)) await dependencies(id)
-
-    // The entry's authored import closure scopes document initialization in
-    // builds, including packed contracts reached through other contracts.
-    for (const id of entryContracts)
-      for (const target of Object.values(imports[id] ?? {}))
-        if (target !== null) entryContracts.add(target)
+    await dependencies()
 
     // Static and lazy edges let a served document keep only the catalogs its scripts reach.
     const staged = new Map<string, ReadonlySet<string>>()
@@ -1408,9 +1453,13 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       )
 
     const input: Graph.compile.Options = {
+      // A build's modules load as one stylesheet, and share equal rules in it.
+      [ClassName.complete]:
+        entry.environment.mode === 'build' ? 'sorted' : undefined,
       // Builds add every selector-interpolating source to each graph during discovery.
       [ClassName.references]: entry.environment.mode === 'build',
       [Results.lean]: true,
+      [Results.unmapped]: !mapped(entry.environment),
       [ThemeRules.shared]: native ? undefined : 'all',
       compiler: options.compiler,
       reset: options.reset ? Reset.read() : undefined,
@@ -1420,55 +1469,64 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       imports,
       modules,
     }
-    const result = merged
-      ? await compileProject(entry.environment, input, sourceId(entry.file))
-      : entry.compiler.compile(input)
+    const result = await (async () => {
+      if (merged)
+        return compileProject(entry.environment, input, sourceId(entry.file))
+
+      // The application's entry usually reaches every module, so its graph already holds the
+      // stylesheet this closure would compile.
+      const value =
+        native || everything ? undefined : projects.get(entry.environment)
+
+      return value?.outcome &&
+        !value.stale &&
+        'result' in value.outcome &&
+        same(value.modules, modules) &&
+        same(value.contracts, contracts) &&
+        same(value.imports, imports, same)
+        ? value.outcome.result
+        : entry.compiler.compile(input)
+    })()
+    const output = result.modules[sourceId(entry.file)]!
 
     if (native) {
-      const output = result.modules[sourceId(entry.file)]!
       entry.files = files
-      const map = Mapping.toEncodedMap(new Mapping.GenMapping())
+
       return {
         imports,
         modules: result.modules,
-        code: output.code,
         contractIds: Object.keys(result.contracts),
         configurations: new Map<string, Catalogs.Catalog>(),
         connections: staged,
-        css: '',
         graphSharedCss: '',
+        output,
         sharedCss: '',
-        cssMap: map,
-        sharedCssMap: map,
-        map: {
-          ...output.map,
-          sources: output.map.sources.map((source) =>
-            source === null ? null : (sourceFile(source) ?? source),
-          ),
-        },
+        sharedCssMap: undefined,
       }
     }
 
-    // The graph publishes after the compile succeeds, so a broken edit keeps
+    // The edges publish after the compile succeeds, so a broken edit keeps
     // scoping documents through the last good graph beside the kept catalogs.
-    graphs.set(
-      entry.file,
-      new Set([...[...connected].map(sourceId), ...entryContracts]),
-    )
-
     for (const [id, targets] of staged) edges.set(id, targets)
 
-    // Packed dependencies contribute catalogs beside the modules compiled here.
-    const compiled = { ...contracts, ...result.contracts }
+    // Packed dependencies contribute catalogs beside the modules compiled here. A build's walk
+    // stops at merged modules, so its graph supplies the ones earlier walks read.
+    const compiled = {
+      ...(built?.contracts ?? contracts),
+      ...result.contracts,
+    }
 
     // A module owns its catalog keys; recompiling it replaces every
     // configuration it had, including a module that no longer emits a contract.
-    for (const id of new Set([
-      ...Object.keys(modules),
-      ...Object.keys(compiled),
-    ]))
-      for (const key of catalogs.keys())
-        if (key.startsWith(`${id}\0`)) catalogs.delete(key)
+    for (const key of catalogs.keys()) {
+      const id = key.split('\0')[0]!
+
+      if (
+        Object.hasOwn(built?.modules ?? modules, id) ||
+        Object.hasOwn(compiled, id)
+      )
+        catalogs.delete(key)
+    }
 
     const configurations = new Map<string, Catalogs.Catalog>()
     for (const [id, contract] of Object.entries(compiled))
@@ -1478,8 +1536,8 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
         configurations.set(key, configuration)
       }
 
-    // Development renders the shared stylesheet for its own request only; transforms and module
-    // stylesheets read module outputs.
+    // The shared stylesheet renders for its own request only; transforms and module stylesheets
+    // read module outputs.
     async function renderShared() {
       const owners = new Map<string, string>()
 
@@ -1623,56 +1681,34 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
             },
           })
 
-      const sharedMap = JSON.parse(
-        new TextDecoder().decode(shared.map!),
-      ) as Mapping.EncodedSourceMap
-
-      sharedMap.sources = sharedMap.sources.map((source) =>
-        source === null ? null : (sourceFile(source) ?? source),
-      )
-
-      return { css: new TextDecoder().decode(shared.code), map: sharedMap }
+      return {
+        css: new TextDecoder().decode(shared.code),
+        map: physical(
+          JSON.parse(
+            new TextDecoder().decode(shared.map!),
+          ) as Mapping.EncodedSourceMap,
+        ),
+      }
     }
 
-    const sharedOutput =
-      entry.environment.mode !== 'dev' || allSources
-        ? await renderShared()
-        : {
-            css: '',
-            map: Mapping.toEncodedMap(new Mapping.GenMapping()),
-          }
-
-    const output = result.modules[sourceId(entry.file)]!
+    const sharedOutput = allSources
+      ? await renderShared()
+      : { css: '', map: undefined }
 
     entry.files = files
 
-    const value = {
+    return {
       imports,
       modules: result.modules,
-      code: output.code,
       contractIds: Object.keys(compiled),
       configurations,
       connections: staged,
-      css: output.css,
       // Edits compare the graph's stylesheet, which precedes asset relocation.
       graphSharedCss: result.sharedCss ?? '',
+      output,
       sharedCss: sharedOutput.css,
       sharedCssMap: sharedOutput.map,
-      cssMap: {
-        ...output.cssMap,
-        sources: output.cssMap.sources.map((source) =>
-          source === null ? null : (sourceFile(source) ?? source),
-        ),
-      },
-      map: {
-        ...output.map,
-        sources: output.map.sources.map((source) =>
-          source === null ? null : (sourceFile(source) ?? source),
-        ),
-      },
     }
-
-    return value
   }
 
   /** Compiles every discovered source once so index.html can inline each configuration's script before modules load. */
@@ -1774,7 +1810,13 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
         // Inline modules import relative to the document, as Vite's HTML
         // proxy resolves them; aliases and packages resolve through Vite.
-        for (const specifier of inlineImports(content!)) {
+        const module = 'inline.ts'
+        const scan = Scan.modules({ [module]: content! })[module]!
+
+        for (const specifier of [
+          ...scan.imports.map((record) => record[0]),
+          ...scan.dynamic,
+        ]) {
           if (/^\.{0,2}\//.test(specifier)) {
             add(specifier)
             continue
@@ -1801,48 +1843,14 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       .map(([, configuration]) => configuration)
   }
 
-  /** Static and literal dynamic import specifiers of an inline module script; none when it fails to parse. */
-  function inlineImports(content: string): readonly string[] {
-    const specifiers: string[] = []
-
-    try {
-      const { program } = Parser.parseSync('inline.ts', content, {
-        sourceType: 'module',
-      })
-
-      Walker.walk(program, {
-        enter(node) {
-          if (
-            (node.type === 'ImportDeclaration' ||
-              node.type === 'ExportNamedDeclaration' ||
-              node.type === 'ExportAllDeclaration') &&
-            node.source
-          )
-            specifiers.push(node.source.value)
-
-          if (
-            node.type === 'ImportExpression' &&
-            node.source.type === 'Literal' &&
-            typeof node.source.value === 'string'
-          )
-            specifiers.push(node.source.value)
-        },
-      })
-    } catch {
-      return []
-    }
-
-    return specifiers
-  }
-
   /** Catalogs contributed by the modules an HTML entry bundles; every catalog without an entry chunk. */
   function entryCatalogs(
     bundle?: Rollup.OutputBundle,
     chunk?: Rollup.OutputChunk,
   ) {
-    if (!bundle || !chunk) return [...catalogs.values()]
+    if (!catalogs.size || !bundle || !chunk) return [...catalogs.values()]
 
-    const contracts = new Set<string>()
+    const reached = new Set<string>()
     const visited = new Set<string>()
 
     function collect(name: string) {
@@ -1853,11 +1861,8 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       const output = bundle![name]
       if (output?.type !== 'chunk') return
 
-      // Source graphs follow authored imports, so a configuration compiled away
-      // from the bundle still initializes the pages that authored it.
       for (const id of Object.keys(output.modules))
-        for (const contract of graphs.get(normalize(id)) ?? [])
-          contracts.add(contract)
+        reached.add(sourceId(normalize(id)))
 
       for (const imported of [...output.imports, ...output.dynamicImports])
         collect(imported)
@@ -1865,8 +1870,13 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
     collect(chunk.fileName)
 
+    // Links follow authored imports, so a configuration compiled away from the bundle still
+    // initializes the pages that authored it.
+    for (const id of reached)
+      for (const target of links.get(id) ?? []) reached.add(target)
+
     return [...catalogs]
-      .filter(([key]) => contracts.has(key.split('\0')[0]!))
+      .filter(([key]) => reached.has(key.split('\0')[0]!))
       .map(([, configuration]) => configuration)
   }
 
@@ -2058,9 +2068,15 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
   return {
     buildStart() {
+      const previous = projects.get(this.environment)
+
       edgeMemos.delete(this.environment)
       reads.delete(this.environment)
       lookups.delete(this.environment)
+      projects.delete(this.environment)
+
+      // A rebuild walks its modules again, and the compiler reuses those that did not change.
+      if (previous) project(this.environment).compiler = previous.compiler
     },
     config: {
       order: 'post',
@@ -2171,6 +2187,7 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       exclusions.clear()
       nestedPackages.clear()
       roots.clear()
+      walks.clear()
 
       if (includes.length) {
         scopes = bases
@@ -2209,23 +2226,12 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
         for (const output of Object.values(bundle)) {
           if (output.type !== 'asset' || !output.fileName.endsWith('.css'))
             continue
-          const css =
+          const source =
             typeof output.source === 'string'
               ? output.source
               : new TextDecoder().decode(output.source)
-
-          // The light-dark() exclusion also affects imported application CSS.
-          if (unsupported !== false && css.includes('light-dark(')) {
-            unsupported ??= lightDark({
-              cssTarget: config.build.cssTarget,
-              targets: config.css.lightningcss?.targets,
-            })
-            if (unsupported)
-              this.error(`${output.fileName} uses light-dark(). ${unsupported}`)
-          }
-
           const external = bundle[`${output.fileName}.map`]
-          const inline = css.match(
+          const inline = source.match(
             /\/\*# sourceMappingURL=data:application\/json(?:;charset=[^;,]+)?;base64,([A-Za-z0-9+/=]+)\s*\*\//,
           )
           const previous =
@@ -2240,6 +2246,18 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
                     Buffer.from(inline[1]!, 'base64').toString(),
                   ) as Mapping.EncodedSourceMap)
                 : undefined
+          const css = last(source, previous !== undefined)
+
+          // The light-dark() exclusion also affects imported application CSS.
+          if (unsupported !== false && css.includes('light-dark(')) {
+            unsupported ??= lightDark({
+              cssTarget: config.build.cssTarget,
+              targets: config.css.lightningcss?.targets,
+            })
+            if (unsupported)
+              this.error(`${output.fileName} uses light-dark(). ${unsupported}`)
+          }
+
           const result = Namespaces.bundle(css, previous)
           let restored = AtRules.rename(
             AtRules.rename(
@@ -2450,195 +2468,219 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
       return [...affected]
     },
-    async load(id) {
-      if (!id.startsWith(prefix)) return
-      id = id.split('?', 1)[0]!
+    load: {
+      filter: { id: ownIds },
+      async handler(id) {
+        id = id.split('?', 1)[0]!
 
-      const file =
-        id === sharedId
-          ? undefined
-          : decodeURIComponent(id.slice(prefix.length, -4))
-      let entry =
-        file === undefined
-          ? entries(this.environment).values().next().value
-          : entries(this.environment).get(file)
-      // A pruned JavaScript module can leave its stylesheet loaded in the browser.
-      if (!entry && file && removed.get(this.environment)?.has(file)) return ''
+        // The chunk that holds a build's stylesheet renders after every module compiled.
+        if (id === modulesId) return ''
 
-      // Server rendering links the stylesheets of modules this environment has not transformed
-      // yet, so a development request compiles the module where the browser loads it.
-      if (!entry && this.environment.mode === 'dev') {
-        const anchor =
-          file ??
-          (
-            await discover(this.environment, {
-              asset: async (file) => file,
-              resolve: resolver(this.environment),
-              watch: watcher(this),
+        const file =
+          id === sharedId
+            ? undefined
+            : decodeURIComponent(id.slice(prefix.length, -4))
+        let entry =
+          file === undefined
+            ? entries(this.environment).values().next().value
+            : entries(this.environment).get(file)
+        // A pruned JavaScript module can leave its stylesheet loaded in the browser.
+        if (!entry && file && removed.get(this.environment)?.has(file))
+          return ''
+
+        // Server rendering links the stylesheets of modules this environment has not transformed
+        // yet, so a development request compiles the module where the browser loads it.
+        if (!entry && this.environment.mode === 'dev') {
+          const anchor =
+            file ??
+            (
+              await discover(this.environment, {
+                asset: async (file) => file,
+                resolve: resolver(this.environment),
+                watch: watcher(this),
+              })
+            )
+              .keys()
+              .next().value
+
+          if (anchor !== undefined && eligible(anchor)) {
+            entry = {
+              compiler: compiler(this.environment),
+              environment: this.environment,
+              file: anchor,
+              files: new Set([anchor]),
+            }
+            entries(this.environment).set(anchor, entry)
+            anchors.get(this.environment)?.delete(anchor)
+          }
+        }
+
+        if (!entry) throw new Error(`Unknown Zyzz stylesheet: ${file}`)
+
+        const host: Host = {
+          resolve:
+            this.environment.mode === 'dev'
+              ? resolver(this.environment)
+              : (source, importer) => this.resolve(source, importer),
+          watch: watcher(this),
+          asset: async (file) => {
+            const reference = this.emitFile({
+              type: 'asset',
+              name: Path.basename(file).replace(/[?#%]/g, '_'),
+              source: await Fs.readFile(file),
             })
-          )
-            .keys()
-            .next().value
 
-        if (anchor !== undefined && eligible(anchor)) {
+            // Vite's CSS asset placeholder preserves its configured base and output naming.
+            return `__VITE_ASSET__${reference}__`
+          },
+        }
+        if (id === sharedId) {
+          const shared = await compile(entry, host, undefined, true)
+
+          servedShared.set(this.environment, shared.graphSharedCss)
+          return {
+            code:
+              this.environment.config.command === 'build'
+                ? protect(shared.sharedCss)
+                : shared.sharedCss,
+            map: mapped(this.environment)
+              ? (shared.sharedCssMap ?? null)
+              : null,
+          }
+        }
+
+        const { output } = await compile(entry, host)
+
+        entry.css = output.css
+        return { code: output.css, map: physical(output.cssMap) }
+      },
+    },
+    name: 'zyzz',
+    async renderChunk(_, chunk, output, meta) {
+      if (native || !chunk.moduleIds.includes(modulesId)) return null
+
+      const css = protect(rules(this.environment, meta.chunks))
+      const { code } = await processed(this, 'vite:css', css)
+      // Vite injects the stylesheets of other formats from scripts, which no later hook reads.
+      const bounded =
+        output.format === 'es' ||
+        output.format === 'cjs' ||
+        !this.environment.config.build.cssCodeSplit
+          ? `${bounds[0]}${code}${bounds[1]}`
+          : code
+
+      // Vite reads this module's stylesheet when it renders the chunk, after this hook.
+      await processed(this, 'vite:css-post', bounded)
+      return null
+    },
+    resolveId: { filter: { id: ownIds }, handler: (id) => id },
+    transform: {
+      // Plugins cost one call per module, and most modules of a build are packages or styles.
+      filter: { id: /\.[cm]?[jt]sx?(?:\?|$)/ },
+      async handler(code, id) {
+        const split =
+          id.includes('tsr-split') &&
+          new URLSearchParams(id.split('?')[1]).has('tsr-split')
+        id = normalize(id)
+
+        if (!eligible(id)) return
+
+        const state = entries(this.environment)
+        let entry = state.get(id)
+
+        if (!entry) {
           entry = {
             compiler: compiler(this.environment),
             environment: this.environment,
-            file: anchor,
-            files: new Set([anchor]),
+            file: id,
+            files: new Set([id]),
           }
-          entries(this.environment).set(anchor, entry)
-          anchors.get(this.environment)?.delete(anchor)
+          state.set(id, entry)
+          // The entry supersedes the anchor an earlier edit created, whose closure read the source
+          // from disk rather than from the load hooks.
+          anchors.get(this.environment)?.delete(id)
+          removed.get(this.environment)?.delete(id)
         }
-      }
 
-      if (!entry) throw new Error(`Unknown Zyzz stylesheet: ${file}`)
+        entry.source = code
 
-      const output = await compile(
-        entry,
-        {
-          resolve:
-            this.environment.mode === 'dev'
-              ? resolver(this.environment)
-              : (source, importer) => this.resolve(source, importer),
-          watch: watcher(this),
-          asset: async (file) => {
-            const reference = this.emitFile({
-              type: 'asset',
-              name: Path.basename(file).replace(/[?#%]/g, '_'),
-              source: await Fs.readFile(file),
-            })
+        const { imports, output } =
+          settled(entry) ??
+          (await compile(
+            entry,
+            {
+              resolve:
+                this.environment.mode === 'dev'
+                  ? resolver(this.environment)
+                  : (source, importer) => this.resolve(source, importer),
+              watch: watcher(this),
+              asset: async (file) => {
+                const reference = this.emitFile({
+                  type: 'asset',
+                  name: Path.basename(file).replace(/[?#%]/g, '_'),
+                  source: await Fs.readFile(file),
+                })
 
-            // Vite's CSS asset placeholder preserves its configured base and output naming.
-            return `__VITE_ASSET__${reference}__`
+                // Vite's CSS asset placeholder preserves its configured base and output naming.
+                return `__VITE_ASSET__${reference}__`
+              },
+            },
+            code,
+          ))
+        const map = mapped(this.environment) ? physical(output.map) : null
+
+        // Edits compare what the server last sent, and a build sends nothing twice.
+        if (this.environment.mode === 'dev') {
+          entry.imports = JSON.stringify(imports[sourceId(entry.file)])
+          entry.code = output.code
+        }
+
+        if (native) return { code: output.code, map }
+
+        // Keep the CSS dependency even when the current graph has no live rules.
+        // Later edits can introduce styles without changing this import boundary.
+        const offset = prologue(output.code)
+        // Rewritten code can name classes of modules that tree-shaking drops. Other modules
+        // without rules never link a build's stylesheet from their chunks.
+        const styled = output.css.trim() || output.code !== code
+        const imported = [
+          sharedId,
+          ...(this.environment.mode === 'build' && styled ? [modulesId] : []),
+        ].map((id) => `import ${JSON.stringify(id)};`)
+        // The inserted dependencies shift only generated positions after the prologue.
+        const before = output.code.slice(0, offset)
+        const insertionLine = before.split('\n').length
+        const insertionColumn = before.length - (before.lastIndexOf('\n') + 1)
+        const stylesheetImport =
+          this.environment.mode === 'dev'
+            ? `\nimport ${JSON.stringify(cssId(id))};`
+            : ''
+
+        if (this.environment.mode === 'build')
+          project(this.environment).compiled.set(sourceId(id), output)
+
+        const transformed = {
+          code: `${before}\n${imported.join('')}\n${output.code.slice(offset)}${stylesheetImport}`,
+          map: map && {
+            ...map,
+            mappings: insert(map.mappings, insertionLine - 1, insertionColumn),
           },
-        },
-        undefined,
-        id === sharedId,
-      )
-
-      const transport = (css: string) =>
-        this.environment.config.command === 'build'
-          ? AtRules.rename(
-              AtRules.rename(
-                Namespaces.protect(css),
-                'font-feature-values',
-                '-zyzz-ffv-000000000',
-              ),
-              'font-palette-values',
-              '-zyzz-fpv-000000000',
-            )
-          : css
-      if (id === sharedId) {
-        servedShared.set(this.environment, output.graphSharedCss)
-        return {
-          code: transport(output.sharedCss),
-          map: JSON.stringify(output.sharedCssMap),
         }
-      }
 
-      entry.css = output.css
-      return {
-        code: transport(output.css),
-        map: JSON.stringify(output.cssMap),
-      }
-    },
-    name: 'zyzz',
-    resolveId(id) {
-      if (id.startsWith(prefix)) return id
-    },
-    async transform(code, id) {
-      const split = new URLSearchParams(id.split('?')[1]).has('tsr-split')
-      id = normalize(id)
-
-      if (!eligible(id)) return
-
-      const state = entries(this.environment)
-      let entry = state.get(id)
-
-      if (!entry) {
-        entry = {
-          compiler: compiler(this.environment),
-          environment: this.environment,
-          file: id,
-          files: new Set([id]),
+        if (split) {
+          // TanStack's dead-code elimination does not track TypeScript namespace
+          // bindings. Lower them before splitting, leaving JSX for the framework plugin.
+          const { transformWithOxc } = await import('vite')
+          return transformWithOxc(
+            transformed.code,
+            id,
+            { jsx: 'preserve' },
+            transformed.map ?? undefined,
+          )
         }
-        state.set(id, entry)
-        // The entry supersedes the anchor an earlier edit created, whose closure read the source
-        // from disk rather than from the load hooks.
-        anchors.get(this.environment)?.delete(id)
-        removed.get(this.environment)?.delete(id)
-      }
 
-      entry.source = code
-
-      const output = await compile(
-        entry,
-        {
-          resolve:
-            this.environment.mode === 'dev'
-              ? resolver(this.environment)
-              : (source, importer) => this.resolve(source, importer),
-          watch: watcher(this),
-          asset: async (file) => {
-            const reference = this.emitFile({
-              type: 'asset',
-              name: Path.basename(file).replace(/[?#%]/g, '_'),
-              source: await Fs.readFile(file),
-            })
-
-            // Vite's CSS asset placeholder preserves its configured base and output naming.
-            return `__VITE_ASSET__${reference}__`
-          },
-        },
-        code,
-      )
-
-      entry.imports = JSON.stringify(output.imports[sourceId(entry.file)])
-      entry.code = output.code
-
-      if (native) return { code: output.code, map: JSON.stringify(output.map) }
-
-      // Keep the CSS dependency even when the current graph has no live rules.
-      // Later edits can introduce styles without changing this import boundary.
-      const offset = prologue(output.code)
-      const sharedImport = `\nimport ${JSON.stringify(sharedId)};\n`
-      // The inserted dependency shifts only generated positions after the prologue.
-      const before = output.code.slice(0, offset)
-      const insertionLine = before.split('\n').length
-      const insertionColumn = before.length - (before.lastIndexOf('\n') + 1)
-      // A build compiles a fixed project, so an empty module sheet stays empty. Importing it
-      // would link an empty stylesheet from every chunk that holds no styled module.
-      const stylesheetImport =
-        this.environment.mode === 'build' && !output.css.trim()
-          ? ''
-          : `\nimport ${JSON.stringify(cssId(id))};`
-
-      const transformed = {
-        code: `${before}${sharedImport}${output.code.slice(offset)}${stylesheetImport}`,
-        map: JSON.stringify({
-          ...output.map,
-          mappings: insert(
-            output.map.mappings,
-            insertionLine - 1,
-            insertionColumn,
-          ),
-        }),
-      }
-
-      if (split) {
-        // TanStack's dead-code elimination does not track TypeScript namespace
-        // bindings. Lower them before splitting, leaving JSX for the framework plugin.
-        const { transformWithOxc } = await import('vite')
-        return transformWithOxc(
-          transformed.code,
-          id,
-          { jsx: 'preserve' },
-          JSON.parse(transformed.map),
-        )
-      }
-
-      return transformed
+        return transformed
+      },
     },
     transformIndexHtml: {
       order: 'post',
@@ -2672,6 +2714,14 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       },
     },
   }
+}
+
+/** A compiled module, and the resolutions of the graph that compiled it. */
+type Compiled = {
+  readonly imports: Readonly<
+    Record<string, Readonly<Record<string, string | null>>>
+  >
+  readonly output: Graph.compile.ReturnType['modules'][string]
 }
 
 /** One module's import edges: its resolutions and, in order, its visits and contract reads. */
@@ -2717,10 +2767,14 @@ type Lookups = {
   resolutions: Map<string, ReturnType<Host['resolve']>>
 }
 
-/** One development environment's merged source graph and its last compilation. */
+/** One environment's merged source graph and its last compilation. */
 type Project = {
+  /** A build's transformed modules, whose rules its stylesheet holds. */
+  compiled: Map<string, Compiled['output']>
   compiler: Graph.create.ReturnType
   contracts: Record<string, string>
+  /** A build's contribution sources, which merge once before any module compiles. */
+  contributed: Promise<void> | undefined
   /** Compiles a closure alone while the merged graph fails. */
   fallback: Graph.create.ReturnType
   imports: Record<string, Record<string, string | null>>
@@ -2787,6 +2841,62 @@ declare namespace lightDark {
     cssTarget: string | readonly string[] | false | undefined
     targets: Lightning.Targets | undefined
   }
+}
+
+/** Renames the at-rules that Lightning CSS cannot parse until the bundle holds the stylesheet. */
+function protect(css: string) {
+  return AtRules.rename(
+    AtRules.rename(
+      Namespaces.protect(css),
+      'font-feature-values',
+      '-zyzz-ffv-000000000',
+    ),
+    'font-palette-values',
+    '-zyzz-fpv-000000000',
+  )
+}
+
+/**
+ * Moves the rules of a build's modules to the end of the stylesheet Vite joined them into, so
+ * they win the ties that imported stylesheets would otherwise take by loading later. A mapped
+ * stylesheet keeps every position its map refers to.
+ */
+function last(css: string, mapped: boolean) {
+  const start = css.indexOf(bounds[0])
+  const end = css.indexOf(bounds[1], start)
+  if (start === -1 || end === -1) return css
+
+  const before = css.slice(0, start)
+  const after = css.slice(end + bounds[1].length)
+  const rules = css.slice(start + bounds[0].length, end)
+  if (mapped)
+    return `${before}${bounds[0].replace(/./g, ' ')}${rules}${bounds[1].replace(/./g, ' ')}${after}`
+
+  const rest = (before + after).trimEnd()
+
+  return rest ? `${rest}\n${rules}` : rules
+}
+
+/** Runs one of Vite's own CSS transforms on the stylesheet of a build's modules. */
+async function processed(
+  context: Rollup.PluginContext,
+  name: 'vite:css' | 'vite:css-post',
+  css: string,
+) {
+  const hook = context.environment.plugins.find(
+    (plugin) => plugin.name === name,
+  )?.transform
+  const handler = typeof hook === 'object' ? hook.handler : hook
+  if (!handler) throw new Error(`Zyzz builds require the ${name} plugin.`)
+
+  // Vite's transforms read the environment, resolution, and emitted files, which both contexts have.
+  const result = await handler.call(
+    context as Rollup.TransformPluginContext,
+    css,
+    modulesId,
+  )
+
+  return result as { code: string }
 }
 
 /** Whether discovery skips a directory entry: hidden entries, dependencies, build output, and tests. */
@@ -2929,18 +3039,9 @@ function prologue(code: string) {
 
   if (code[index] !== "'" && code[index] !== '"') return start
 
-  let offset = start
-  const { program } = Parser.parseSync('source.tsx', code, {
-    sourceType: 'module',
-  })
+  const id = 'source.tsx'
 
-  for (const node of program.body) {
-    if (node.type !== 'ExpressionStatement' || !node.directive) break
-
-    offset = node.end
-  }
-
-  return offset
+  return Scan.modules({ [id]: code })[id]!.prologue || start
 }
 
 /**
@@ -2986,17 +3087,18 @@ function insert(mappings: string, line: number, column: number) {
   return lines.join(';')
 }
 
-/** Whether two import resolution records hold the same entries. */
-function same(
-  left: Readonly<Record<string, string | null>> | undefined,
-  right: Readonly<Record<string, string | null>>,
-) {
+/** Whether two records, such as import resolutions, hold the same entries. */
+function same<value>(
+  left: Readonly<Record<string, value>> | undefined,
+  right: Readonly<Record<string, value>>,
+  compare: (left: value | undefined, right: value) => boolean = Object.is,
+): boolean {
   if (!left) return false
 
   const keys = Object.keys(right)
   if (Object.keys(left).length !== keys.length) return false
 
-  return keys.every((key) => left[key] === right[key])
+  return keys.every((key) => compare(left[key], right[key]!))
 }
 
 /**
@@ -3060,13 +3162,17 @@ function resolver(environment: DevEnvironment): Host['resolve'] {
 
 // Vite and Vitest load their own configuration modules, which application code never imports.
 const configFiles = [
-  '**/vite.config.*',
-  '**/vitest.config.*',
-  '**/vitest.workspace.*',
+  /\/vite(?:st)?\.config\.[^/]+$/,
+  /\/vitest\.workspace\.[^/]+$/,
 ]
 const prefix = '\0zyzz:'
+const ownIds = new RegExp(`^${prefix}`)
 const runtime = 'zyzz/runtime'
 const sharedId = `${prefix}shared.css`
+/** Holds the rules of every module a build bundles. */
+const modulesId = `${prefix}modules.css`
+/** Enclose the rules of a build's modules until its stylesheets move them last. */
+const bounds = ['.zyzz-start{--zyzz:0}', '.zyzz-end{--zyzz:1}'] as const
 
 function cssId(file: string) {
   return `${prefix}${encodeURIComponent(file)}.css`

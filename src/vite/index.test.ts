@@ -2068,7 +2068,8 @@ ${configuration ? "zyzz.style({'@layer components':{color:'brand'}});\n// @ts-ex
         .z_scheme-light{color-scheme:light;}
         .z_scheme-light-dark{color-scheme:light dark;}
         .z-theme-app-base{--z-app-color-brand:#06c;}
-        .z-theme-app-mint{--z-app-color-brand:#175;}.z_AF-UFH0{color:var(--z-app-color-brand,#06c);}
+        .z-theme-app-mint{--z-app-color-brand:#175;}
+        .z_AF-UFH0{color:var(--z-app-color-brand,#06c);}
         .z_AF-UFH1{padding:8px;}"
       `)
 
@@ -2257,6 +2258,128 @@ createRoot(document.querySelector('#root')!).render(<App />)`,
     }
   })
 
+  test('production keeps code that earlier plugins rewrite', async () => {
+    const names = Array.from({ length: 12 }, (_, index) => `card${index}`)
+    const { config, root } = await create({
+      'index.html': `<!doctype html><html><head><title>Fixture</title></head><body><script type="module" src="/main.ts"></script></body></html>`,
+      // Calling a project's own style function makes each card a contribution to every graph.
+      'config.ts': `import { Config } from 'zyzz';export const { style } = Config.create({ vars: { color: { ink: 'black' } } });`,
+      'main.ts': `${names.map((name) => `import { ${name} } from './${name}';`).join('')}document.body.className = [${names.map((name) => `${name}().className`).join(',')}].join(' ');`,
+      ...Object.fromEntries(
+        names.map((name, index) => [
+          `${name}.ts`,
+          `import { style } from './config';export const ${name} = style({ order: ${index} });`,
+        ]),
+      ),
+    })
+
+    try {
+      const result = await Vite.build({
+        ...config,
+        build: { minify: false, write: false },
+        plugins: [
+          {
+            enforce: 'pre',
+            name: 'rewrite',
+            transform(code, id) {
+              if (/card\d+\.ts$/.test(id))
+                return code.replace('order: ', 'order: 1000')
+            },
+          },
+          ...config.plugins!,
+        ],
+      })
+      if (Array.isArray(result) || !('output' in result))
+        throw new Error('Expected one Vite build output')
+
+      const stylesheet = result.output
+        .filter(
+          (file) => file.type === 'asset' && file.fileName.endsWith('.css'),
+        )
+        .map((file) => (file.type === 'asset' ? String(file.source) : ''))
+        .join('\n')
+
+      const orders = [...stylesheet.matchAll(/order: ?(\d+)/g)].map((match) =>
+        Number(match[1]),
+      )
+
+      expect(orders.length).toMatchInlineSnapshot(`12`)
+      expect(orders.filter((order) => order < 1000)).toMatchInlineSnapshot(`[]`)
+    } finally {
+      await Fs.rm(root, { recursive: true, force: true })
+    }
+  })
+
+  test('production watch rebuilds follow contribution edits', async () => {
+    const contribution = (selector: string) =>
+      `import { style } from 'zyzz';import { global } from 'zyzz/web';import { card } from './card';global({ body: { margin: 0 } });export const label = style({ selectors: { [\`${selector}\`]: { color: 'green' } } });`
+    const { config, root } = await create({
+      'index.html': `<!doctype html><html><head><title>Fixture</title></head><body><script type="module" src="/main.ts"></script></body></html>`,
+      'card.ts': `import { style } from 'zyzz';export const card = style({ color: 'red' });`,
+      'main.ts': `import { card } from './card';document.body.className = card().className;`,
+      // No module imports the contribution, so only discovery reads its selectors.
+      'unimported.ts': contribution('.parent:hover &'),
+    })
+    const changes = Watch.create({ path: 'unimported.ts', timeoutMs: 10000 })
+    let code = ''
+    let watcher: { close: () => Promise<void> } | undefined
+
+    try {
+      const result = await Vite.build({
+        ...config,
+        build: { minify: false, watch: {} },
+      })
+      if (!('on' in result)) throw new Error('Expected a Vite build watcher')
+
+      watcher = result
+
+      const built = changes.next()
+
+      result.on('event', async (event) => {
+        if (event.code === 'ERROR') changes.onResult({ error: event.error })
+        if (event.code !== 'BUNDLE_END') return
+
+        await event.result.close()
+
+        const assets = Path.join(root, 'dist/assets')
+        const files = await Fs.readdir(assets)
+
+        code = await Fs.readFile(
+          Path.join(assets, files.find((file) => file.endsWith('.js'))!),
+          'utf8',
+        )
+        changes.onResult({
+          result: { changed: ['unimported.ts'], files: ['unimported.ts'] },
+        })
+      })
+      await built
+
+      expect(/z-style-[\w-]+-card/.test(code)).toMatchInlineSnapshot(`false`)
+
+      // The rebuild compiles card again with the selector that now names it.
+      await changes.next(() =>
+        Fs.writeFile(
+          Path.join(root, 'unimported.ts'),
+          contribution('${card}:hover &'),
+        ),
+      )
+
+      expect(/z-style-[\w-]+-card/.test(code)).toMatchInlineSnapshot(`true`)
+
+      await changes.next(() =>
+        Fs.writeFile(
+          Path.join(root, 'unimported.ts'),
+          contribution('.parent:hover &'),
+        ),
+      )
+
+      expect(/z-style-[\w-]+-card/.test(code)).toMatchInlineSnapshot(`false`)
+    } finally {
+      await watcher?.close()
+      await Fs.rm(root, { recursive: true, force: true })
+    }
+  }, 60_000)
+
   test('derives contracts for installed packages without sidecars', async () => {
     const { config, root } = await create({
       'index.html': `<!doctype html><html><head><title>Fixture</title></head><body><script type="module" src="/main.ts"></script></body></html>`,
@@ -2287,7 +2410,8 @@ createRoot(document.querySelector('#root')!).render(<App />)`,
       expect(String(sheet.source)).toMatchInlineSnapshot(`
         ":root{--gap:var(--z-acme-spacing-16,16px);}
         .z-theme-acme_2f_variables-variables{--z-acme_2f_variables-color-ink:#123456;--z-acme_2f_variables-spacing-16:16px;}
-        .z-theme-acme-theme{--z-acme-spacing-16:16px;--z-acme-color-ink:#123456;}.z_BP5wEF0{padding:var(--z-acme-spacing-16,16px);}"
+        .z-theme-acme-theme{--z-acme-spacing-16:16px;--z-acme-color-ink:#123456;}
+        .z_BP5wEF0{padding:var(--z-acme-spacing-16,16px);}"
       `)
     } finally {
       await Fs.rm(root, { recursive: true, force: true })
@@ -2415,9 +2539,9 @@ Object.assign(globalThis, { fixture: { card: shared.card().className, label, pro
         // The label keeps its own names, and the consumer's composition strips the card's classes.
         expect(await fixture.jsonValue()).toMatchInlineSnapshot(`
           {
-            "card": "z_rnRBDm0 z_rnRBDm1",
-            "composed": "z_YiE3S91 z_rnRBDm1",
-            "label": "z_ya-T9A0 z_ya-T9A1",
+            "card": "zcred zp8X",
+            "composed": "zzzHMjUFF zp8X",
+            "label": "zcred zp4X",
           }
         `)
       } finally {
@@ -2540,14 +2664,275 @@ export function unrelated(props: { className?: string | undefined } = {}) {
         expect(css).toMatchInlineSnapshot(`
           ".z_PTgY5k0{background:#2563eb;}
           .z_PTgY5k1{border-color:#000;}
-          .z_PTgY5k2{color:#fff;}.z_toAUkB0{background:transparent;}
-          .z_toAUkB1{color:#374151;}.z_NZ8pJe0{border-color:#2563eb;}
-          .z_NZ8pJe1{color:#2563eb;}.z_z2JeWm0{background:#2563eb;}
+          .z_PTgY5k2{color:#fff;}
+          .z_toAUkB0{background:transparent;}
+          .z_toAUkB1{color:#374151;}
+          .z_NZ8pJe0{border-color:#2563eb;}
+          .z_NZ8pJe1{color:#2563eb;}
+          .z_z2JeWm0{background:#2563eb;}
           .z_z2JeWm1{color:#fff;}"
         `)
       } finally {
         await browser.close()
       }
+    } finally {
+      await Fs.rm(root, { recursive: true, force: true })
+    }
+  })
+
+  test('production delivers the rules of every module in one stylesheet', async () => {
+    // The static and lazy modules share a declaration, and both override the button's color.
+    const { config, root } = await create({
+      'button.tsx': `import { style } from 'zyzz'
+export function Button(props: { className: string }) {
+  return <button {...styles.button({ className: props.className })}>{props.className}</button>
+}
+namespace styles {
+  export const button = style({ color: 'rgb(255, 0, 0)', paddingLeft: '4px' })
+}
+`,
+      'index.html': `<main id="root"></main><script type="module" src="/main.tsx"></script>`,
+      'lazy.css': `.lazy { color: rgb(0, 0, 0) }`,
+      'lazy.tsx': `import { style } from 'zyzz'
+import { Button } from './button'
+import './lazy.css'
+export function Lazy() {
+  return <p {...styles.text()}><Button className={styles.button().className} /></p>
+}
+namespace styles {
+  export const button = style({ color: 'rgb(0, 128, 0)' })
+  export const text = style({ marginTop: '8px' })
+}
+`,
+      'library.css': `.library { color: rgb(0, 0, 0); outline-width: 2px }`,
+      'main.tsx': `import { lazy, Suspense } from 'react'
+import { createRoot } from 'react-dom/client'
+import { style } from 'zyzz'
+import { Button } from './button'
+import './library.css'
+const Lazy = lazy(() => import('./lazy').then((module) => ({ default: module.Lazy })))
+function App() {
+  return <>
+    <p {...styles.text()}><Button className={styles.button({ className: 'library' }).className} /></p>
+    <Suspense><Lazy /></Suspense>
+  </>
+}
+createRoot(document.querySelector('#root')!).render(<App />)
+namespace styles {
+  export const button = style({ color: 'rgb(0, 0, 255)' })
+  export const text = style({ marginTop: '8px' })
+}
+`,
+    })
+    let preview: Vite.PreviewServer | undefined
+    const browser = await chromium.launch()
+
+    try {
+      const result = await Vite.build({
+        ...config,
+        build: { minify: false },
+        plugins: [zyzz(), react()],
+      })
+      if (Array.isArray(result) || !('output' in result))
+        throw new Error('Expected one Vite build output')
+
+      const sheets = result.output.flatMap((file) =>
+        file.type === 'asset' && file.fileName.endsWith('.css')
+          ? [`${file.names.join()}\n${String(file.source).trim()}`]
+          : [],
+      )
+
+      expect(sheets).toMatchInlineSnapshot(`
+        [
+          "index.css
+        .library { color: rgb(0, 0, 0); outline-width: 2px }
+        .zxb8X{margin-top:8px;}
+        .z_PvK_KI0{color:rgb(255, 0, 0);}
+        .z_PvK_KI1{padding-left:4px;}
+        .z_lCF_Xh0{color:rgb(0, 0, 255);}
+        .z_H1I9_k0{color:rgb(0, 128, 0);}",
+          "lazy.css
+        .lazy { color: rgb(0, 0, 0) }",
+        ]
+      `)
+
+      preview = await Vite.preview({ ...config, preview: { port: 0 } })
+
+      const page = await browser.newPage()
+
+      await page.goto(preview.resolvedUrls!.local[0]!)
+      await page.locator('button').nth(1).waitFor()
+
+      expect(
+        await page.locator('button').evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const style = getComputedStyle(node)
+
+            return [
+              style.color,
+              style.outlineWidth,
+              style.paddingLeft,
+              getComputedStyle(node.parentElement!).marginTop,
+            ].join(' ')
+          }),
+        ),
+      ).toMatchInlineSnapshot(`
+        [
+          "rgb(0, 0, 255) 2px 4px 8px",
+          "rgb(0, 128, 0) 3px 4px 8px",
+        ]
+      `)
+    } finally {
+      await browser.close()
+      await preview?.close()
+      await Fs.rm(root, { recursive: true, force: true })
+    }
+  })
+
+  test('production shares single declarations in property order', async () => {
+    // Vertical writing overlaps logical and physical sides, so authored order decides them.
+    const { config, root } = await create({
+      'a.ts': `import { style } from 'zyzz'
+export const plain = style({ paddingTop: '3px', width: '10px' })
+export const sorted = style({ paddingBottom: '1px', paddingInline: '2px', paddingTop: '3px', writingMode: 'vertical-rl' })
+`,
+      'index.html': `<main id="root"></main><script type="module" src="/main.tsx"></script>`,
+      'main.tsx': `import { createRoot } from 'react-dom/client'
+import { style } from 'zyzz'
+import { plain, sorted } from './a'
+function App() {
+  return <>
+    <p {...styles.reversed()} />
+    <p {...styles.sorted()} />
+    <p {...styles.shorthand()} />
+    <p {...styles.plain()} />
+    <p className={plain().className} />
+    <p className={sorted().className} />
+  </>
+}
+createRoot(document.querySelector('#root')!).render(<App />)
+namespace styles {
+  export const plain = style({ paddingInline: '2px', width: '10px' })
+  export const reversed = style({ paddingTop: '3px', paddingInline: '2px', writingMode: 'vertical-rl' })
+  export const shorthand = style({ padding: '8px', paddingTop: '3px', width: '100px', height: '1.5em' })
+  export const sorted = style({ paddingBottom: '1px', paddingInline: '2px', paddingTop: '3px', writingMode: 'vertical-rl' })
+}
+`,
+    })
+    let preview: Vite.PreviewServer | undefined
+    const browser = await chromium.launch()
+
+    try {
+      const result = await Vite.build({
+        ...config,
+        build: { minify: false },
+        plugins: [zyzz(), react()],
+      })
+      if (Array.isArray(result) || !('output' in result))
+        throw new Error('Expected one Vite build output')
+
+      const sheet = result.output.find((file) => file.fileName.endsWith('.css'))
+
+      expect(sheet?.type === 'asset' ? String(sheet.source) : undefined)
+        .toMatchInlineSnapshot(`
+          ".zh1D5em{height:1.5em;}
+          .zp8X{padding:8px;}
+          .zy11X{padding-bottom:1px;}
+          .zy22X{padding-inline:2px;}
+          .zzzW1GMWP{padding-top:3px;padding-inline:2px;}
+          .zy73X{padding-top:3px;}
+          .zw100X{width:100px;}
+          .zw10X{width:10px;}
+          .zzzlIxCVz{writing-mode:vertical-rl;}
+          .z_dM2sV30{padding-top:3px;}
+          .z_dM2sV31{width:10px;}
+          .z_dM2sV32{padding-bottom:1px;}
+          .z_dM2sV33{padding-inline:2px;}
+          .z_dM2sV34{padding-top:3px;}
+          .z_dM2sV35{writing-mode:vertical-rl;}"
+        `)
+
+      preview = await Vite.preview({ ...config, preview: { port: 0 } })
+
+      const page = await browser.newPage()
+
+      await page.goto(preview.resolvedUrls!.local[0]!)
+      await page.locator('p').nth(5).waitFor({ state: 'attached' })
+
+      // Each value is the top, right, bottom, and left padding.
+      expect(
+        await page
+          .locator('p')
+          .evaluateAll((nodes) =>
+            nodes.map((node) => getComputedStyle(node).padding),
+          ),
+      ).toMatchInlineSnapshot(`
+        [
+          "2px 0px",
+          "3px 0px 2px",
+          "3px 8px 8px",
+          "0px 2px",
+          "3px 0px 0px",
+          "3px 0px 2px",
+        ]
+      `)
+    } finally {
+      await browser.close()
+      await preview?.close()
+      await Fs.rm(root, { recursive: true, force: true })
+    }
+  })
+
+  test('production ships only the rules that bundled modules use', async () => {
+    // The importer holds the badge's class names, so the badge module itself is dropped.
+    const { config, root } = await create({
+      'badge.ts': `import { style } from 'zyzz'
+export const badge = style({ color: 'green', '@supports selector(.enabled)': { color: 'blue' } })
+export const retired = style({ color: 'orange' })
+`,
+      'index.html': `<main id="root"></main><script type="module" src="/main.tsx"></script>`,
+      'index.ts': `export * from './badge'
+export * from './unused'
+`,
+      'main.tsx': `import { createRoot } from 'react-dom/client'
+import { badge } from './index'
+function App() {
+  return <p {...badge()}>badge</p>
+}
+createRoot(document.querySelector('#root')!).render(<App />)
+`,
+      'package.json': `{ "private": true, "sideEffects": ["./main.tsx"], "type": "module" }`,
+      'unused.ts': `import { style } from 'zyzz'
+export const unused = style({ color: 'purple' })
+`,
+    })
+
+    try {
+      const result = await Vite.build({
+        ...config,
+        build: { minify: false, write: false },
+        plugins: [zyzz(), react()],
+      })
+      if (Array.isArray(result) || !('output' in result))
+        throw new Error('Expected one Vite build output')
+
+      expect(
+        result.output
+          .flatMap((file) => (file.type === 'chunk' ? file.moduleIds : []))
+          .some((id) => id.endsWith('badge.ts')),
+      ).toMatchInlineSnapshot(`false`)
+      expect(
+        result.output
+          .flatMap((file) =>
+            file.type === 'asset' && file.fileName.endsWith('.css')
+              ? [String(file.source).trim()]
+              : [],
+          )
+          .join('\n'),
+      ).toMatchInlineSnapshot(`
+        ".z_-QO1070{color:green;}
+        @supports selector(.enabled){.z_-QO1071{color:blue;}}"
+      `)
     } finally {
       await Fs.rm(root, { recursive: true, force: true })
     }

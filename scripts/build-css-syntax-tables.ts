@@ -218,6 +218,13 @@ if (
 
 const pairs = (entries: readonly (readonly [string, string])[]) =>
   `&[${entries.map(([name, syntax]) => `(${literal(name)}, ${literal(syntax)})`).join(', ')}]`
+// Loading an addon relocates every pointer, so the large tables are one text.
+const table = (entries: readonly (readonly [string, string])[]) => {
+  if (entries.flat().some((text) => text.includes('\0') || text.includes('\t')))
+    throw new Error('A grammar holds a table separator.')
+
+  return `concat!(${entries.map((entry) => literal(`${entry.join('\t')}\0`)).join(', ')})`
+}
 const list = (values: readonly string[]) =>
   `&[${values.map(literal).join(', ')}]`
 const units = Object.entries(lexer.units)
@@ -236,11 +243,12 @@ pub(crate) struct Atrule {
     pub(crate) prelude: Option<&'static str>,
 }
 
-/// Type names and grammars, sorted by name. Generic types live in code.
-pub(crate) static TYPES: &[(&str, &str)] = ${pairs(sorted(types))};
+/// Type names and grammars, sorted by name. A tab ends each name and a NUL each grammar. Generic
+/// types live in code.
+pub(crate) static TYPES: &str = ${table(sorted(types))};
 
-/// Property names and grammars, sorted by name.
-pub(crate) static PROPERTIES: &[(&str, &str)] = ${pairs(sorted(properties))};
+/// Property names and grammars, sorted by name, separated like \`TYPES\`.
+pub(crate) static PROPERTIES: &str = ${table(sorted(properties))};
 
 /// At-rules, sorted by name.
 pub(crate) static ATRULES: &[Atrule] = &[${sorted(

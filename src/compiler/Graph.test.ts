@@ -2787,7 +2787,7 @@ namespace styles {
     })
 
     expect(rendered.markup).toMatchInlineSnapshot(
-      `"<main><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 zv3cUiS2Go0 x">blue</span><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 zv3cUiS2Go1 x">red</span><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 x">undefined</span><i class="z_VPvt2C3 z_VPvt2C4" data-on="true"></i><i class="z_VPvt2C3 z_VPvt2C4" data-on="false"></i><s class="z_jwICbk0 z_jwICbk1 zvflh0gSLM0"></s><b class="z_Ct2jZL0 z_Ct2jZL1 zv6HXhnMYV0"></b></main>"`,
+      `"<main><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 zv3cUiS2Go0 x">blue</span><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 zv3cUiS2Go1 x">red</span><span class="z_VPvt2C0 z_VPvt2C1 z_VPvt2C2 x">undefined</span><i class="z_VPvt2C3 z_VPvt2C4" data-on="true"></i><i class="z_VPvt2C3 z_VPvt2C4" data-on="false"></i><s class="z_jwICbk0 z_jwICbk1 zvflh0gSLM0"></s><b class="z_Ct2jZL0 zv6HXhnMYV0"></b></main>"`,
     )
     expect(rendered.elements).toMatchInlineSnapshot(`
       [
@@ -2835,7 +2835,7 @@ namespace styles {
         },
         {
           "borderLeftWidth": "0px",
-          "className": "z_Ct2jZL0 z_Ct2jZL1 zv6HXhnMYV0",
+          "className": "z_Ct2jZL0 zv6HXhnMYV0",
           "color": "rgb(0, 0, 255)",
           "paddingLeft": "0px",
           "tag": "b",
@@ -3300,9 +3300,426 @@ namespace styles {
       ]
     `)
   })
+
+  test('large graphs compile each module as its own imports do', () => {
+    const count = 48
+    const modules: Record<string, string> = {
+      'pkg/base.ts': `import { style } from './theme.js'
+export const base = style({ color: 'brand', padding: '4px' })`,
+      'pkg/theme.ts': `import { Config, Vars } from 'zyzz'
+export const theme = Vars.define({ color: { brand: '#06c' } })
+export const { style } = Config.create({ vars: theme })`,
+    }
+
+    // Neighbors chain in reverse identity order, so graph order differs from identity order.
+    for (let index = 0; index < count; index++)
+      modules[`pkg/card${String(index).padStart(2, '0')}.ts`] =
+        `import { base } from './base.js'
+import { style } from './theme.js'
+${
+  index % 8 === 7
+    ? ''
+    : `import { card as next } from './card${String(index + 1).padStart(2, '0')}.js'
+`
+}export const card = style({
+  color: 'brand',
+  margin: '${index}px',
+  padding: '4px',
+  selectors: { [\`\${base}:hover &\`]: { color: 'red !custom' }${index % 8 === 7 ? '' : ', [`${next}:focus &`]: { top: 0 }'} },
+})`
+
+    const output = Graph.compile({ modules })
+    const alone = Object.keys(modules).filter((id) => {
+      const closure = new Set([id])
+
+      for (const module of closure)
+        for (const [, name] of modules[module]!.matchAll(/'\.\/(\w+)\.js'/g))
+          closure.add(`pkg/${name}.ts`)
+
+      const module = Graph.compile({
+        modules: Object.fromEntries(
+          [...closure].map((id) => [id, modules[id]!]),
+        ),
+      }).modules[id]!
+
+      return (
+        JSON.stringify(module) !== JSON.stringify(output.modules[id]) ||
+        module.map.sourcesContent?.[0] !== modules[id]
+      )
+    })
+
+    expect(alone).toMatchInlineSnapshot(`[]`)
+    expect(output.modules['pkg/card06.ts']!.css).toMatchInlineSnapshot(`
+      ".z-theme-theme{--z-color-brand:#06c;}
+      .z_BtO9hJ0{color:var(--z-color-brand,#06c);}
+      .z_BtO9hJ1{margin:6px;}
+      .z_BtO9hJ2{padding:4px;}
+      .z_BtO9hJ3{.z-style-EQ9PLa-base:hover &{color:red;}}
+      .z_BtO9hJ4{.z-style-htO11c-card:focus &{top:0;}}"
+    `)
+  })
+
+  test('large graphs report the first failure in graph order', () => {
+    const modules = Object.fromEntries(
+      Array.from({ length: 48 }, (_, index) => [
+        `pkg/card${String(index).padStart(2, '0')}.ts`,
+        `import { style } from 'zyzz'
+export const card = style({ color: ${index % 16 === 9 ? 'missing' : `'red'`}, padding: '${index}px' })`,
+      ]),
+    )
+
+    for (let attempt = 0; attempt < 8; attempt++)
+      expect(() =>
+        Graph.compile({ modules }),
+      ).toThrowErrorMatchingInlineSnapshot(
+        `[Source.ExtractError: pkg/card09.ts:64: Expected a literal string or number; expressions are not evaluated.]`,
+      )
+  })
+
+  test('functions hold plain class strings once no import cycle can reach the module', () => {
+    const styles = `namespace styles {
+  export const card = style({ color: 'red' })
+  export const label = style({ color: 'blue' })
+}`
+    const card = `import { cx, style } from 'zyzz'
+export function Card() {
+  return [styles.card(), cx(styles.card(), styles.label())]
+}
+${styles}`
+    const compile = (
+      modules: Readonly<Record<string, string>>,
+      imports: Readonly<
+        Record<string, Readonly<Record<string, null | string>>>
+      >,
+    ) => Graph.compile({ imports, modules }).modules['app/card.ts']!.code
+
+    expect(
+      compile(
+        {
+          'app/card.ts': card,
+          'app/main.ts': `import { Card } from './card.js'
+Card()`,
+        },
+        {
+          'app/card.ts': { zyzz: null },
+          'app/main.ts': { './card.js': 'app/card.ts' },
+        },
+      ),
+    ).toMatchInlineSnapshot(`
+      "
+      export function Card() {
+        return [({className:"z_rnRBDm0"}), ({className:"z_rnRBDm2 z_rnRBDm3"})]
+      }
+      "
+    `)
+    // A cycle can call the function while its definitions are uninitialized.
+    expect(
+      compile(
+        {
+          'app/card.ts': `import './main.js'
+${card}`,
+          'app/main.ts': `import { Card } from './card.js'
+Card()`,
+        },
+        {
+          'app/card.ts': { './main.js': 'app/main.ts', zyzz: null },
+          'app/main.ts': { './card.js': 'app/card.ts' },
+        },
+      ),
+    ).toMatchInlineSnapshot(`
+      "
+      import { Props as __zyzzProps } from 'zyzz/runtime';
+      import './main.js'
+
+      export function Card() {
+        return [(styles.card?{className:"z_rnRBDm0"}:styles.card()), ((styles.card as unknown)?((styles.label as unknown)?({className:"z_rnRBDm2 z_rnRBDm3"}):styles.label()):styles.card())]
+      }
+      namespace styles {
+        export const card = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm0"})
+        export const label = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm1"})
+      }"
+    `)
+    // So can a statement that runs before them.
+    expect(
+      compile(
+        { 'app/card.ts': card.replace('\nnamespace', '\nCard()\nnamespace') },
+        { 'app/card.ts': { zyzz: null } },
+      ),
+    ).toMatchInlineSnapshot(`
+      "
+      import { Props as __zyzzProps } from 'zyzz/runtime';
+
+      export function Card() {
+        return [(styles.card?{className:"z_rnRBDm0"}:styles.card()), ((styles.card as unknown)?((styles.label as unknown)?({className:"z_rnRBDm2 z_rnRBDm3"}):styles.label()):styles.card())]
+      }
+      Card()
+      namespace styles {
+        export const card = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm0"})
+        export const label = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm1"})
+      }"
+    `)
+    // An unresolved project import may lead back to the module.
+    expect(
+      compile(
+        {
+          'app/card.ts': `import './generated.js'
+${card}`,
+        },
+        { 'app/card.ts': { './generated.js': null, zyzz: null } },
+      ),
+    ).toMatchInlineSnapshot(`
+      "
+      import { Props as __zyzzProps } from 'zyzz/runtime';
+      import './generated.js'
+
+      export function Card() {
+        return [(styles.card?{className:"z_rnRBDm0"}:styles.card()), ((styles.card as unknown)?((styles.label as unknown)?({className:"z_rnRBDm2 z_rnRBDm3"}):styles.label()):styles.card())]
+      }
+      namespace styles {
+        export const card = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm0"})
+        export const label = /*#__PURE__*/__zyzzProps.create({className:"z_rnRBDm1"})
+      }"
+    `)
+    // Packages and assets cannot.
+    expect(
+      compile(
+        {
+          'app/card.ts': `import './reset.css'
+import 'react'
+${card}`,
+        },
+        { 'app/card.ts': { './reset.css': null, react: null, zyzz: null } },
+      ),
+    ).toMatchInlineSnapshot(`
+      "import './reset.css'
+      import 'react'
+
+      export function Card() {
+        return [({className:"z_rnRBDm0"}), ({className:"z_rnRBDm2 z_rnRBDm3"})]
+      }
+      "
+    `)
+  })
+
+  test('source text may hold NUL characters', () => {
+    const source = `import { style } from 'zyzz'
+export const label = 'a\0b'
+export const card = style({ color: 'red' })`
+    const output = Graph.compile({
+      modules: {
+        'pkg/card.ts': source,
+        'pkg/next.ts': `export const next = 1`,
+      },
+    })
+    const module = output.modules['pkg/card.ts']!
+
+    // JSON text keeps the characters out of this file.
+    expect(JSON.stringify(module.code)).toMatchInlineSnapshot(
+      `""\\nimport { Props as __zyzzProps } from 'zyzz/runtime';\\n\\nexport const label = 'a\\u0000b'\\nexport const card = /*#__PURE__*/__zyzzProps.create({className:\\"z_LMAxOH0 z-style-LMAxOH-card\\"})""`,
+    )
+    expect(JSON.stringify(module.map.sourcesContent)).toMatchInlineSnapshot(
+      `"["import { style } from 'zyzz'\\nexport const label = 'a\\u0000b'\\nexport const card = style({ color: 'red' })"]"`,
+    )
+    expect(output.modules['pkg/next.ts']!.code).toMatchInlineSnapshot(
+      `"export const next = 1"`,
+    )
+  })
 })
 
 describe('create', () => {
+  test('cx folds a recipe input into props while its choices keep their order', async () => {
+    const source = (
+      choices: string,
+    ) => `import { cx, style, variants } from 'zyzz'
+type Input = { alpha: number; name?: 'lg' | 'sm' | null | undefined; width: string }
+export function apply(input: Input, name = input.name) {
+  return cx(styles.card(${choices}), styles.flush())
+}
+namespace styles {
+  export const card = variants({
+    base: { color: 'red', padding: '8px' },
+    variants: {
+      active: { false: { opacity: 0.5 }, true: {} },
+      size: { lg: { width: '75px' }, sm: { width: '25px' } },
+    },
+    defaultVariants: { active: true, size: 'sm' },
+  })
+  export const flush = style({ paddingBottom: '0px' })
+}`
+    const compile = (choices: string) =>
+      Graph.compile({ modules: { 'app/card.ts': source(choices) } }).modules[
+        'app/card.ts'
+      ]!
+    const run = async (code: string, inputs: readonly object[]) => {
+      const bundle = await Esbuild.build({
+        alias: { 'zyzz/runtime': Path.resolve('src/runtime/index.ts') },
+        bundle: true,
+        format: 'cjs',
+        stdin: { contents: code, loader: 'ts', resolveDir: process.cwd() },
+        write: false,
+      })
+      const module = {
+        exports: {} as { apply: (input: object) => Record<string, unknown> },
+      }
+
+      new Function('module', 'exports', bundle.outputFiles[0]!.text)(
+        module,
+        module.exports,
+      )
+
+      return inputs.map((input) => {
+        const { className: _className, ...attributes } =
+          module.exports.apply(input)
+
+        return attributes
+      })
+    }
+
+    // Comparisons and conditionals of member reads evaluate once each, in definition order.
+    const members = compile(
+      "{ active: input.alpha === 1, size: input.width === '25px' ? 'sm' : 'lg' }",
+    )
+
+    expect(members.code).toMatchInlineSnapshot(`
+      "
+      type Input = { alpha: number; name?: 'lg' | 'sm' | null | undefined; width: string }
+      export function apply(input: Input, name = input.name) {
+        return ({className:"z_rnRBDm5 z_rnRBDm6 z_rnRBDm7 z_rnRBDm8 z_rnRBDm9 z_rnRBDma","data-active":String(input.alpha === 1),"data-size":(input.width === '25px' ? 'sm' : 'lg')})
+      }
+      "
+    `)
+    expect(
+      await run(members.code, [
+        { alpha: 1, width: '25px' },
+        { alpha: 0, width: '75px' },
+      ]),
+    ).toMatchInlineSnapshot(`
+      [
+        {
+          "data-active": "true",
+          "data-size": "sm",
+        },
+        {
+          "data-active": "false",
+          "data-size": "lg",
+        },
+      ]
+    `)
+
+    // A binding can be null, which omits the attribute, so the props keep their helper.
+    const binding = compile('{ size: name }')
+
+    expect(binding.code.includes('zyzz/runtime')).toMatchInlineSnapshot(`true`)
+    expect(await run(binding.code, [{ name: 'lg' }, {}, { name: null }]))
+      .toMatchInlineSnapshot(`
+      [
+        {
+          "data-active": "true",
+          "data-size": "lg",
+        },
+        {
+          "data-active": "true",
+          "data-size": "sm",
+        },
+        {
+          "data-active": "true",
+        },
+      ]
+    `)
+
+    // The selector reads `active` first, so these reads would change places.
+    expect(
+      compile(
+        "{ size: input.width === '25px' ? 'sm' : 'lg', active: input.alpha === 1 }",
+      ).code.includes('zyzz/runtime'),
+    ).toMatchInlineSnapshot(`true`)
+    // The fold would read a member that can be empty more than once.
+    expect(
+      compile('{ size: input.name }').code.includes('zyzz/runtime'),
+    ).toMatchInlineSnapshot(`true`)
+  })
+
+  test('an outer cx call applies the inputs of a conditional one', async () => {
+    const imports = {
+      'app/index.ts': { './shared.js': 'app/shared.ts', zyzz: null },
+      'app/shared.ts': { zyzz: null },
+    }
+    const definitions = `namespace styles {
+  export const card = style({ color: 'red' })
+  export const wide = style({ width: '9px' })
+}`
+    const render = async (declaration: string) => {
+      const { modules } = Graph.compile({
+        imports,
+        modules: {
+          'app/index.ts': `import { cx, style } from 'zyzz'
+import { shared } from './shared.js'
+${declaration}
+${definitions}`,
+          'app/shared.ts': `import { style } from 'zyzz'
+export const shared = style({ height: '9px' })`,
+        },
+      })
+      const bundle = await Esbuild.build({
+        alias: { 'zyzz/runtime': Path.resolve('src/runtime/index.ts') },
+        bundle: true,
+        format: 'cjs',
+        plugins: [
+          {
+            name: 'modules',
+            setup(build) {
+              build.onResolve({ filter: /^\.\/shared\.js$/ }, () => ({
+                namespace: 'modules',
+                path: 'app/shared.ts',
+              }))
+              build.onLoad({ filter: /./, namespace: 'modules' }, (module) => ({
+                contents: modules[module.path]!.code,
+                loader: 'ts',
+                resolveDir: process.cwd(),
+              }))
+            },
+          },
+        ],
+        stdin: {
+          contents: modules['app/index.ts']!.code,
+          loader: 'ts',
+          resolveDir: process.cwd(),
+        },
+        write: false,
+      })
+      const module = {
+        exports: {} as { render: (on: boolean) => { className: string } },
+      }
+
+      new Function('module', 'exports', bundle.outputFiles[0]!.text)(
+        module,
+        module.exports,
+      )
+
+      return [true, false].map((on) => module.exports.render(on).className)
+    }
+    const expression =
+      'cx(cx(styles.card(), on && styles.wide(), on && shared()), styles.card())'
+
+    expect(await render(`export const render = (on: boolean) => ${expression}`))
+      .toMatchInlineSnapshot(`
+        [
+          "z_8dA_Xs5 z_8dA_Xs6 z_8dA_Xs3 z_8dA_Xs4 z-style-eU4UMH-shared",
+          "z_8dA_Xs5 z_8dA_Xs6",
+        ]
+      `)
+    expect(
+      await render(
+        `export function render(on: boolean) { return ${expression} }`,
+      ),
+    ).toMatchInlineSnapshot(`
+      [
+        "z_8dA_Xs5 z_8dA_Xs6 z_8dA_Xs3 z_8dA_Xs4 z-style-eU4UMH-shared",
+        "z_8dA_Xs5 z_8dA_Xs6",
+      ]
+    `)
+  })
+
   test('refolds imported applications after their definition changes', () => {
     const compiler = Graph.create()
     const modules = {

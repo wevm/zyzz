@@ -20,7 +20,7 @@ use oxc_span::{GetSpan, Span};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use smallvec::SmallVec;
 
-use crate::compiler::internal::applications::{self, Application, Bound};
+use crate::compiler::internal::applications::{self, Application, Bound, Composed};
 use crate::compiler::internal::contributions::Factory;
 use crate::compiler::internal::expression::{self, unwrap};
 use crate::compiler::internal::packed_styles;
@@ -62,6 +62,11 @@ pub struct Options<'s, 'a> {
     pub owners: Option<&'s Owners>,
     /// Class names of styles compiled elsewhere in the graph, by style identity.
     pub style_classes: Option<&'s FxHashMap<Arc<str>, Arc<str>>>,
+    /// The host sorts the rules of every module into one stylesheet. Each rule then holds one
+    /// line, and the CSS map stays empty, since no rule keeps its position.
+    pub sorted: bool,
+    /// Leaves both source maps empty, for hosts that read none.
+    pub unmapped: bool,
     /// Exported wrapper folds of imported source modules, by import specifier.
     pub wrappers: Option<&'s wrappers::Imports>,
     /// Default CSS representation for styles without their own mode.
@@ -84,13 +89,21 @@ pub struct Options<'s, 'a> {
     pub referenced: Option<&'s FxHashSet<Arc<str>>>,
     /// Emits the color-scheme selection classes. Defaults to the module's own scheme helpers.
     pub schemes: Option<bool>,
-    /// Local names of imports whose modules finish evaluating before this one, so reads of
-    /// their definitions never throw.
-    pub settled: Option<&'s FxHashSet<Arc<str>>>,
+    /// What a graph knows to finish evaluating before other code reads it.
+    pub settled: Option<&'s Settled>,
     /// Separates generated token rules for independently loaded modules.
     pub shared: Option<Shared>,
     /// Complete module text.
-    pub source: &'a str,
+    pub source: &'a Arc<str>,
+}
+
+/// Evaluation order a graph proves, so reads of definitions never throw.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Settled {
+    /// Whether no import leads back to the module, so importers run after its whole body.
+    pub acyclic: bool,
+    /// Local names of imports whose modules finish evaluating before the module body runs.
+    pub imports: FxHashSet<Arc<str>>,
 }
 
 /// Defining calls of theme scopes, by scope key, in registration order.
@@ -649,23 +662,40 @@ fn return_type(call: &Call<'_>, html: bool) -> String {
     }
 }
 
-/// The attributes a recipe application selects, after its class list, or `None` when its values
-/// object is not a plain literal of axes whose values the fold can reorder.
+/// One attribute that a folded recipe application selects.
+#[derive(Debug)]
+enum Choice {
+    /// A literal selection or the axis default, as quoted text.
+    Constant(String),
+    /// An authored value that is never empty, and whether it is always a string.
+    Scalar(Span, bool),
+    /// An authored value that can be empty, with the axis default as quoted text.
+    Nullable(Span, Option<String>),
+}
+
+/// The choices of a recipe application by attribute name, in definition order.
+type Choices = SmallVec<[(String, Choice); 4]>;
+
+/// The attributes a recipe application selects, or `None` when its values object is not a plain
+/// literal of axes whose values the fold can reorder.
 ///
 /// The selector reads axes in definition order, while an object literal evaluates in authored
-/// order, so each value must be a literal, a read of a module or local binding, or a negation or
-/// strict comparison of them. Member reads can run getters, so they keep the selector. A value
-/// that can be nullish must be a binding read, which the fold repeats.
-fn recipe_attributes(
-    source: &str,
-    application: &Bound<'_>,
+/// order. Each value must be a literal, a read of a module or local binding, or a negation or
+/// strict comparison of them, since member reads can run getters. Where both orders agree and
+/// `rewritten` is absent, so the caller writes the rewritten text of values, a value can also be
+/// any expression with a string or boolean result. A value that can be nullish must be a binding
+/// read, which the fold repeats.
+fn recipe_choices(
+    values: &ObjectExpression<'_>,
     recipe: &runtime::Definition,
     semantic: &Semantic<'_>,
-    rewritten: &FxHashMap<&str, Vec<Span>>,
-) -> Option<String> {
-    let mut values: FxHashMap<&str, &Expression<'_>> = FxHashMap::default();
+    rewritten: Option<&FxHashMap<&str, Vec<Span>>>,
+) -> Option<Choices> {
+    let mut authored: FxHashMap<&str, &Expression<'_>> = FxHashMap::default();
+    let mut previous = None;
+    let mut ordered = rewritten.is_none();
 
-    for property in &application.values.properties {
+    for property in &values.properties {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
@@ -679,54 +709,93 @@ fn recipe_attributes(
             PropertyKey::StringLiteral(literal) => literal.value.as_str(),
             _ => return None,
         };
+        let position = recipe.axes.keys().position(|axis| **axis == *key)?;
 
-        if !recipe.axes.contains_key(key) || values.insert(key, &property.value).is_some() {
+        ordered &= previous.is_none_or(|previous| previous < position);
+        previous = Some(position);
+
+        if authored.insert(key, &property.value).is_some() {
             return None;
         }
     }
 
-    let mut output = String::new();
+    let mut output = Choices::new();
 
     for axis in recipe.axes.keys() {
         let fallback = recipe.defaults.get(axis).cloned().flatten();
-        let value = values.get(&**axis).map(|value| unwrap(value));
-        let selected = match value {
-            None => fallback.as_deref().map(quote),
+        let choice = match authored.get(&**axis).map(|value| unwrap(value)) {
+            None => fallback.as_deref().map(quote).map(Choice::Constant),
             Some(Expression::NullLiteral(_)) => None,
-            Some(Expression::StringLiteral(literal)) => Some(quote(&literal.value)),
-            Some(Expression::BooleanLiteral(literal)) => Some(format!("\"{}\"", literal.value)),
-            Some(Expression::TemplateLiteral(template)) if template.expressions.is_empty() => {
-                Some(quote(template.quasis.first()?.value.cooked.as_deref()?))
+            Some(Expression::StringLiteral(literal)) => {
+                Some(Choice::Constant(quote(&literal.value)))
             }
-            Some(value)
-                if !expression::reorderable(value, semantic, &|name| {
-                    rewritten.contains_key(name)
-                }) =>
-            {
-                return None;
+            Some(Expression::BooleanLiteral(literal)) => {
+                Some(Choice::Constant(format!("\"{}\"", literal.value)))
             }
+            Some(Expression::TemplateLiteral(template)) if template.expressions.is_empty() => Some(
+                Choice::Constant(quote(template.quasis.first()?.value.cooked.as_deref()?)),
+            ),
             Some(value) => {
-                let text = source.get(value.span().start as usize..value.span().end as usize)?;
+                let scalar = expression::scalar(value);
+                let in_place = ordered && scalar.is_some();
 
-                Some(if !nullable(value) {
-                    format!("String({text})")
-                } else if let Some(fallback) = &fallback {
-                    format!(
-                        "({text})===void 0?{}:({text})===null?void 0:String({text})",
-                        quote(fallback)
-                    )
+                if !in_place
+                    && !expression::reorderable(value, semantic, &|name| {
+                        rewritten.is_some_and(|rewritten| rewritten.contains_key(name))
+                    })
+                {
+                    return None;
+                }
+
+                Some(if scalar.is_some() || !nullable(value) {
+                    Choice::Scalar(value.span(), scalar == Some(true))
                 } else {
-                    format!("({text})==null?void 0:String({text})")
+                    Choice::Nullable(value.span(), fallback.as_deref().map(quote))
                 })
             }
         };
 
-        if let Some(selected) = selected {
-            let _ = write!(output, ",{}:{selected}", quote(&format!("data-{axis}")));
+        if let Some(choice) = choice {
+            output.push((format!("data-{axis}"), choice));
         }
     }
 
     Some(output)
+}
+
+/// The props of a folded recipe application, reading each authored value through `text`.
+fn recipe_props(
+    class_name: &str,
+    choices: &Choices,
+    mut text: impl FnMut(Span) -> String,
+) -> String {
+    let mut output = format!("({{className:{class_name}");
+
+    for (name, choice) in choices {
+        output.push(',');
+        js::write_string(&mut output, name);
+        output.push(':');
+
+        let _ = match choice {
+            Choice::Constant(value) => write!(output, "{value}"),
+            Choice::Nullable(span, fallback) => {
+                let text = text(*span);
+
+                match fallback {
+                    Some(fallback) => write!(
+                        output,
+                        "({text})===void 0?{fallback}:({text})===null?void 0:String({text})"
+                    ),
+                    None => write!(output, "({text})==null?void 0:String({text})"),
+                }
+            }
+            Choice::Scalar(span, true) => write!(output, "({})", text(*span)),
+            Choice::Scalar(span, false) => write!(output, "String({})", text(*span)),
+        };
+    }
+
+    output.push_str("})");
+    output
 }
 
 /// Whether a reorderable expression can evaluate to `null` or `undefined`.
@@ -1361,7 +1430,7 @@ pub fn compile<'a>(
 ) -> Result<Output> {
     let portable = !options.compiler;
     let module_id = options.module_id;
-    let source = options.source;
+    let source: &'a str = options.source;
     let typed = typed(module_id);
     let mut portable_names: FxHashMap<Arc<str>, Arc<str>> = FxHashMap::default();
 
@@ -1407,7 +1476,10 @@ pub fn compile<'a>(
         program,
         &parsed.semantic,
         &extracted.calls,
-        applications::Options::default(),
+        applications::Options {
+            acyclic: options.settled.is_some_and(|settled| settled.acyclic),
+            ..applications::Options::default()
+        },
     );
     let found: Vec<&Application> = local_applications
         .iter()
@@ -1481,7 +1553,7 @@ pub fn compile<'a>(
         .map(applications::Applications::bound)
         .unwrap_or_default();
     let mut plans: Vec<(&Call<'_>, Vec<(&Bound<'_>, BoundFields)>)> = Vec::new();
-    let mut selections: Vec<(&Call<'_>, Vec<(&Bound<'_>, String)>)> = Vec::new();
+    let mut selections: Vec<(&Call<'_>, Vec<(&Bound<'_>, Choices)>)> = Vec::new();
     let mut class_selections: Vec<(&Call<'_>, Vec<(&Bound<'_>, ClassFields<'_>)>)> = Vec::new();
     // Dynamic and recipe definitions whose every read folds to props after initialization, so no
     // read needs their callable.
@@ -1492,7 +1564,10 @@ pub fn compile<'a>(
         .symbol_names()
         .any(|name| name == "Object" || name == "String");
 
-    if !bound.applications.is_empty() {
+    // Compositions whose one recipe input folds, by start offset.
+    let mut composed: FxHashMap<u32, Choices> = FxHashMap::default();
+
+    if !bound.applications.is_empty() || !bound.arguments.is_empty() {
         let named: FxHashMap<&str, &NamedStyle> = extracted
             .styles
             .styles
@@ -1528,6 +1603,7 @@ pub fn compile<'a>(
 
             if folds.len() == applied.len()
                 && folds.iter().all(|(application, _)| application.initialized)
+                && !bound.arguments.contains_key(&call.name)
                 && !bound.partial.contains(&call.name)
             {
                 inlined.insert(Arc::clone(&call.name));
@@ -1538,10 +1614,19 @@ pub fn compile<'a>(
 
         // Folded selections call `String`, as the specialized selector does.
         for call in extracted.calls.iter().filter(|_| !shadowed) {
-            let (Some(recipe), Some(applied)) = (&call.recipe, bound.applications.get(&call.name))
-            else {
+            let Some(recipe) = &call.recipe else {
                 continue;
             };
+            let applied = bound
+                .applications
+                .get(&call.name)
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            let arguments = bound
+                .arguments
+                .get(&call.name)
+                .map(Vec::as_slice)
+                .unwrap_or_default();
 
             if outputs.get(&*call.name).copied().unwrap_or_default()
                 || recipe
@@ -1571,7 +1656,10 @@ pub fn compile<'a>(
                     })
                     .collect();
 
-                if folds.len() == applied.len() && !bound.partial.contains(&call.name) {
+                if folds.len() == applied.len()
+                    && arguments.is_empty()
+                    && !bound.partial.contains(&call.name)
+                {
                     inlined.insert(Arc::clone(&call.name));
                 }
 
@@ -1580,7 +1668,7 @@ pub fn compile<'a>(
             }
 
             // Guarded applications keep the callable, so only those after initialization fold.
-            let folds: Vec<(&Bound<'_>, String)> = applied
+            let folds: Vec<(&Bound<'_>, Choices)> = applied
                 .iter()
                 .filter(|application| {
                     application.initialized
@@ -1588,18 +1676,42 @@ pub fn compile<'a>(
                         && !html_starts.contains(&application.start)
                 })
                 .filter_map(|application| {
-                    recipe_attributes(
-                        source,
-                        application,
+                    recipe_choices(
+                        application.values,
                         recipe,
                         &parsed.semantic,
-                        &walker.identifiers,
+                        Some(&walker.identifiers),
                     )
-                    .map(|attributes| (application, attributes))
+                    .map(|choices| (application, choices))
                 })
                 .collect();
+            let mut complete = folds.len() == applied.len() && !bound.partial.contains(&call.name);
 
-            if folds.len() == applied.len() && !bound.partial.contains(&call.name) {
+            for application in arguments {
+                // An omitted attribute folds to `undefined`, which only an element ignores.
+                let choices = calls_by_start
+                    .get(&application.outer)
+                    .filter(|outer| foldable_composition(outer, application, options))
+                    .and_then(|outer| {
+                        recipe_choices(application.values, recipe, &parsed.semantic, None).filter(
+                            |choices| {
+                                outer.spread.is_some()
+                                    || !choices
+                                        .iter()
+                                        .any(|(_, choice)| matches!(choice, Choice::Nullable(..)))
+                            },
+                        )
+                    });
+
+                match choices {
+                    Some(choices) => {
+                        composed.insert(application.outer, choices);
+                    }
+                    None => complete = false,
+                }
+            }
+
+            if complete {
                 inlined.insert(Arc::clone(&call.name));
             }
 
@@ -1710,7 +1822,7 @@ pub fn compile<'a>(
                 outputs: &outputs,
                 parsed,
                 program,
-                settled: options.settled,
+                settled: options.settled.map(|settled| &settled.imports),
                 source,
             },
         )
@@ -1795,6 +1907,7 @@ pub fn compile<'a>(
     let generator = Generator {
         chains: &chains,
         classes,
+        composed: &composed,
         shadowed,
         owners: options.owners,
         settled: options.settled,
@@ -1953,7 +2066,7 @@ pub fn compile<'a>(
                 imports: options.wrappers,
                 recipes: &recipes,
                 runtime: &state.runtime,
-                settled: options.settled,
+                settled: options.settled.map(|settled| &settled.imports),
                 source,
                 strings: !shadowed,
                 taken: &taken,
@@ -2157,12 +2270,15 @@ pub fn compile<'a>(
     for (call, folds) in &selections {
         let class_name = json_class(&generator.classes, &call.name);
 
-        for (application, attributes) in folds {
-            module.overwrite(
-                application.start,
-                application.end,
-                format!("({{className:{class_name}{attributes}}})"),
-            )?;
+        for (application, choices) in folds {
+            let props = recipe_props(&class_name, choices, |span| {
+                source
+                    .get(span.start as usize..span.end as usize)
+                    .unwrap_or_default()
+                    .to_owned()
+            });
+
+            module.overwrite(application.start, application.end, props)?;
         }
     }
 
@@ -2173,29 +2289,49 @@ pub fn compile<'a>(
     generator.runtime_import(&mut module, program, &state)?;
 
     let lines = Lines::new(source, &parsed.offsets);
-    let (css, css_map) = generator.css(
-        &walker.definitions,
-        &lines,
-        module_id,
-        (!vars.is_empty()).then_some(vars.as_slice()),
-    )?;
+    let css_map = if options.sorted || options.unmapped {
+        None
+    } else {
+        Some(generator.css_map(
+            options.source,
+            &walker.definitions,
+            &lines,
+            module_id,
+            (!vars.is_empty()).then_some(vars.as_slice()),
+        )?)
+    };
     // The module map writes its content from the source, so the map holds no copy.
     let map_options = MapOptions {
         hires: true,
         include_content: false,
         source: Some(module_id),
     };
-    let (code, map) = if portable {
-        (
-            source.to_owned(),
-            MagicString::new(source).generate_map(&map_options),
-        )
+    let (code, map) = if options.unmapped {
+        let code = if portable {
+            source.to_owned()
+        } else {
+            module.text()
+        };
+
+        (code, EncodedSourceMap::default().to_json())
     } else {
-        module.finish(&map_options)
+        let (code, map) = if portable {
+            (
+                source.to_owned(),
+                MagicString::new(source).generate_map(&map_options),
+            )
+        } else {
+            module.finish(&map_options)
+        };
+
+        (
+            code,
+            write_module_map(&map, module_id, source, options.placeholder),
+        )
     };
-    let (css, css_map) = rewrite_namespaces(&css, &extracted.namespaces, css_map)?;
     let classes = generator.classes;
     let css::Output {
+        css,
         references,
         rules,
         shared,
@@ -2203,13 +2339,14 @@ pub fn compile<'a>(
         vars,
         ..
     } = emitted;
+    let (css, css_map) = rewrite_namespaces(css, &extracted.namespaces, css_map, options.sorted)?;
 
     Ok(Output {
         classes,
         code,
         css,
         css_map,
-        map: write_module_map(&map, module_id, source, options.placeholder),
+        map,
         references,
         rules,
         shared,
@@ -2271,20 +2408,27 @@ fn write_module_map(
 }
 
 /// Rewrites namespace-sensitive selectors with declarations, composing the CSS map. Modules
-/// without namespaces keep their CSS and map.
+/// without namespaces keep their CSS and map. With `lines`, each rule keeps its line and no map.
 fn rewrite_namespaces(
-    css: &str,
+    css: String,
     namespaces: &[crate::web::internal::namespace::Definition],
-    map: EncodedSourceMap,
+    map: Option<EncodedSourceMap>,
+    lines: bool,
 ) -> Result<(String, EncodedSourceMap)> {
     if namespaces.is_empty() || css.is_empty() {
-        return Ok((css.to_owned(), map));
+        return Ok((css, map.unwrap_or_default()));
+    }
+
+    if lines {
+        let css = crate::compiler::internal::namespaces::rewrite_lines(&css, namespaces)?;
+
+        return Ok((css, EncodedSourceMap::default()));
     }
 
     let (css, rewritten) =
-        crate::compiler::internal::namespaces::rewrite(css, namespaces, Some(&map), true)?;
+        crate::compiler::internal::namespaces::rewrite(&css, namespaces, map.as_ref(), true)?;
 
-    Ok((css, rewritten.unwrap_or(map)))
+    Ok((css, rewritten.or(map).unwrap_or_default()))
 }
 
 fn check_portable(
@@ -2854,14 +2998,56 @@ struct State {
     variables: String,
 }
 
+/// Whether a known application always follows its definition's initialization, given what the
+/// graph proves about the module.
+fn initialized(settled: Option<&Settled>, known: &KnownInput) -> bool {
+    known.initialized
+        || settled.is_some_and(|settled| {
+            (known.acyclic && settled.acyclic)
+                || known
+                    .import
+                    .as_ref()
+                    .is_some_and(|import| settled.imports.contains(import))
+        })
+}
+
+/// Whether a composition's props are its class list and the attributes of one recipe input: every
+/// other input is present and brings nothing but classes that follow initialization.
+fn foldable_composition(
+    call: &Call<'_>,
+    application: &Composed<'_>,
+    options: &Options<'_, '_>,
+) -> bool {
+    application.initialized
+        && call.output.is_none()
+        && call.composition_cases.is_none()
+        && call.runtime_composition.as_ref().is_some_and(|inputs| {
+            inputs.iter().all(|input| {
+                input.condition.is_none()
+                    && match &input.known {
+                        Some(known) => {
+                            initialized(options.settled, known)
+                                && (!known.imported
+                                    || options
+                                        .style_classes
+                                        .is_some_and(|classes| classes.contains_key(&input.name)))
+                        }
+                        None => input.start == application.start,
+                    }
+            })
+        })
+}
+
 struct Generator<'g, 'a> {
     /// Merged styles of folded wrapper chains.
     chains: &'g [Chain],
     classes: IndexMap<Arc<str>, String, FxBuildHasher>,
+    /// Attributes of compositions that fold to props, by start offset.
+    composed: &'g FxHashMap<u32, Choices>,
     /// Whether a module binding renames `Object` or `String`, which specialized selectors read.
     shadowed: bool,
     owners: Option<&'g Owners>,
-    settled: Option<&'g FxHashSet<Arc<str>>>,
+    settled: Option<&'g Settled>,
     style_classes: Option<&'g FxHashMap<Arc<str>, Arc<str>>>,
     emitted: &'g css::Output,
     extracted: &'g Extracted<'a>,
@@ -2886,17 +3072,19 @@ impl<'a> Generator<'_, 'a> {
 
     /// Whether an import's module finishes evaluating before this one.
     fn settled(&self, import: &str) -> bool {
-        self.settled.is_some_and(|settled| settled.contains(import))
+        self.settled
+            .is_some_and(|settled| settled.imports.contains(import))
+    }
+
+    /// Whether no import cycle holds the module, so its functions run after its whole body.
+    fn acyclic(&self) -> bool {
+        self.settled.is_some_and(|settled| settled.acyclic)
     }
 
     /// Whether a known application always follows its definition's initialization, so its
     /// callee read can never throw.
     fn initialized(&self, known: &KnownInput) -> bool {
-        known.initialized
-            || known
-                .import
-                .as_deref()
-                .is_some_and(|import| self.settled(import))
+        initialized(self.settled, known)
     }
 
     /// The rewritten text of a source range.
@@ -3248,6 +3436,14 @@ impl<'a> Generator<'_, 'a> {
                 .map(|call| (call.start, call.end))
                 .collect(),
         );
+        // A composition that flattens a conditional one passes its applications to the helper.
+        let flattened: FxHashSet<u32> = extracted
+            .calls
+            .iter()
+            .flat_map(|call| call.runtime_composition.iter().flatten())
+            .filter(|input| input.known.is_none())
+            .filter_map(|input| input.application_start)
+            .collect();
         // Arguments of rewritten compositions that follow initialization read nothing at runtime.
         // A contained composition is never rewritten, so its arguments keep their reads.
         let settled: FxHashSet<u32> = extracted
@@ -3266,7 +3462,15 @@ impl<'a> Generator<'_, 'a> {
                     })
                     .filter_map(|input| input.application_start)
                     .chain(call.composition_settled.iter().copied())
+                    .chain(
+                        call.composition_hoisted
+                            .iter()
+                            .flatten()
+                            .copied()
+                            .filter(|_| self.acyclic()),
+                    )
             })
+            .filter(|start| !flattened.contains(start))
             .collect();
         // Definitions read only through folded applications need no class list of their own. True
         // marks definitions whose every read follows initialization.
@@ -3433,6 +3637,7 @@ impl<'a> Generator<'_, 'a> {
                     if let (Some(known), Some(start)) = (known, input.application_start)
                         && known.import.is_some()
                         && self.initialized(known)
+                        && !flattened.contains(&start)
                     {
                         let end = start + u32::try_from(known.callee.len()).unwrap_or(u32::MAX);
 
@@ -3440,7 +3645,9 @@ impl<'a> Generator<'_, 'a> {
                     }
                 }
 
-                if !html && known.iter().all(Option::is_some) {
+                if let Some(choices) = self.composed.get(&call.start) {
+                    recipe_props(&class_name, choices, |span| self.text(module, span))
+                } else if !html && known.iter().all(Option::is_some) {
                     self.constant(module, &mut state, call, inputs, &known, &factory)?
                 } else {
                     self.runtime_composition(
@@ -3448,6 +3655,13 @@ impl<'a> Generator<'_, 'a> {
                     )
                 }
             } else if let Some(guards) = &call.composition {
+                let guards: Vec<&Arc<str>> = guards
+                    .iter()
+                    .zip(&call.composition_hoisted)
+                    .filter(|(_, hoisted)| hoisted.is_none() || !self.acyclic())
+                    .map(|(guard, _)| guard)
+                    .collect();
+
                 if guards.is_empty()
                     && !html
                     && let Some(classes) = self.classes.get(&call.name)
@@ -4316,21 +4530,22 @@ impl<'a> Generator<'_, 'a> {
         Ok(())
     }
 
-    /// Renders the module stylesheet with module-scoped selectors and maps each rule, selector,
-    /// condition, and declaration to its authored location.
-    fn css(
+    /// Maps each rule, selector, condition, and declaration of the module stylesheet to its
+    /// authored location.
+    fn css_map(
         &self,
+        content: &Arc<str>,
         definitions: &FxHashMap<u32, &'a ObjectExpression<'a>>,
         lines: &Lines<'_>,
         module_id: &str,
         vars: Option<&[(Arc<str>, Scope)]>,
-    ) -> Result<(String, EncodedSourceMap)> {
+    ) -> Result<EncodedSourceMap> {
         let extracted = self.extracted;
         let emitted = self.emitted;
         let source = self.parsed.source;
         let mut map = GenMapping::new(Some(&format!("{module_id}.css")));
 
-        map.set_source_content(module_id, Some(source));
+        map.set_source_content(module_id, Some(Arc::clone(content)));
 
         // A rule's owner is the first call whose class list holds its class. When calls and
         // compiled styles align, that is the call of the style that created the rule.
@@ -4516,8 +4731,6 @@ impl<'a> Generator<'_, 'a> {
         let mut mapped_conditions: Vec<usize> = Vec::new();
         let mut condition_starts: Vec<usize> = Vec::new();
         let mut starts: Vec<usize> = Vec::new();
-        // Rules whose selector needs no rewrite stay borrowed from the emitted text.
-        let mut rules: Vec<Cow<'_, str>> = Vec::new();
         let mut openers: FxHashMap<usize, usize> = FxHashMap::default();
         let generated = |column: u32, line: usize| Position {
             column,
@@ -4565,14 +4778,13 @@ impl<'a> Generator<'_, 'a> {
             let name = unescape(rule.get(selector_start + 1..brace).unwrap_or_default());
 
             if let Some(owner) = linked_owners.get(&*name) {
-                map.set_source_content(&owner.module_id, Some(&owner.source));
+                map.set_source_content(&owner.module_id, Some(Arc::clone(&owner.source)));
                 map.add_mapping(&Mapping {
                     generated: generated(0, line),
                     name: Some(&owner.call.name),
                     original: Some(end_of(&owner.source, owner.call.start)),
                     source: Some(&owner.module_id),
                 });
-                rules.push(Cow::Borrowed(rule));
                 continue;
             }
 
@@ -4583,7 +4795,6 @@ impl<'a> Generator<'_, 'a> {
                     original: Some(lines.position(*start)),
                     source: Some(module_id),
                 });
-                rules.push(Cow::Borrowed(rule));
                 continue;
             }
 
@@ -4593,7 +4804,6 @@ impl<'a> Generator<'_, 'a> {
                 || scheme::CLASSES.iter().any(|(_, class)| *class == name)
             {
                 unmapped(&mut map, line);
-                rules.push(Cow::Borrowed(rule));
                 continue;
             }
 
@@ -4608,7 +4818,6 @@ impl<'a> Generator<'_, 'a> {
                             .any(|class| rule.contains(&format!(".{class}{{")))))
             {
                 unmapped(&mut map, line);
-                rules.push(Cow::Borrowed(rule));
                 continue;
             }
 
@@ -4619,7 +4828,6 @@ impl<'a> Generator<'_, 'a> {
                     original: Some(lines.position(call.start)),
                     source: Some(module_id),
                 });
-                rules.push(Cow::Borrowed(rule));
                 continue;
             }
 
@@ -4744,27 +4952,9 @@ impl<'a> Generator<'_, 'a> {
                 });
                 cursor = start + declaration_length(property);
             }
-
-            let authored_selector = rule.get(selector_start..brace).unwrap_or_default();
-
-            rules.push(if authored_selector.strip_prefix('.') == Some(&*escaped) {
-                Cow::Borrowed(rule)
-            } else {
-                Cow::Owned(format!(
-                    "{}.{escaped}{body}",
-                    rule.get(..selector_start).unwrap_or_default()
-                ))
-            });
         }
 
-        let rules = rules.join("\n");
-        let css = [prefix, rules.as_str()]
-            .into_iter()
-            .filter(|part| !part.is_empty())
-            .collect::<Vec<_>>()
-            .join("\n");
-
-        Ok((css, map.into_encoded_map()))
+        Ok(map.into_encoded_map())
     }
 }
 

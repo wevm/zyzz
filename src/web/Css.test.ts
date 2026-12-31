@@ -1237,11 +1237,9 @@ describe('compile', () => {
       }),
     })
 
-    expect(output.css).toMatchInlineSnapshot(`
-      ".z_0{all:unset;}
-      .z_1{color:red;}
-      @media (min-width: 0px){.z_2{all:initial;}}"
-    `)
+    expect(output.css).toMatchInlineSnapshot(
+      `".z_0{all:unset;color:red;}@media (min-width: 0px){.z_0{all:initial;}}"`,
+    )
 
     const browser = await chromium.launch()
 

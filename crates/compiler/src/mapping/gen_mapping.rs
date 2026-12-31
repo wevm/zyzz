@@ -4,7 +4,10 @@
 //! Lines are one-based and columns zero-based, as the library's public positions are. Columns are
 //! whatever unit the caller supplies: the compiler passes UTF-16 code units.
 
-use rustc_hash::FxHashMap;
+use std::sync::Arc;
+
+use indexmap::IndexSet;
+use rustc_hash::FxBuildHasher;
 
 use crate::js;
 use crate::mapping::codec::{self, Original, Segment};
@@ -47,7 +50,7 @@ pub struct EncodedSourceMap {
     /// Source paths, `None` for a `null` entry.
     pub sources: Vec<Option<String>>,
     /// Source contents, `None` for a `null` entry.
-    pub sources_content: Option<Vec<Option<String>>>,
+    pub sources_content: Option<Vec<Option<Arc<str>>>>,
 }
 
 impl EncodedSourceMap {
@@ -148,24 +151,11 @@ fn write_strings<'a>(output: &mut String, values: impl Iterator<Item = Option<&'
 }
 
 /// An ordered set that assigns each key the index of its first insertion.
-#[derive(Clone, Debug, Default)]
-struct SetArray {
-    array: Vec<String>,
-    indexes: FxHashMap<String, usize>,
-}
+type SetArray = IndexSet<String, FxBuildHasher>;
 
-impl SetArray {
-    fn put(&mut self, key: &str) -> usize {
-        if let Some(index) = self.indexes.get(key) {
-            return *index;
-        }
-
-        let index = self.array.len();
-
-        self.array.push(key.to_owned());
-        self.indexes.insert(key.to_owned(), index);
-        index
-    }
+fn put(set: &mut SetArray, key: &str) -> usize {
+    set.get_index_of(key)
+        .unwrap_or_else(|| set.insert_full(key.to_owned()).0)
 }
 
 /// A source map under construction.
@@ -175,7 +165,7 @@ pub struct GenMapping {
     mappings: Vec<Vec<Segment>>,
     names: SetArray,
     sources: SetArray,
-    sources_content: Vec<Option<String>>,
+    sources_content: Vec<Option<Arc<str>>>,
 }
 
 impl GenMapping {
@@ -200,11 +190,11 @@ impl GenMapping {
         let segment = match mapping.source.filter(|source| !source.is_empty()) {
             None => Segment::generated(column),
             Some(source) => {
-                let index = self.sources.put(source);
+                let index = put(&mut self.sources, source);
                 let name = mapping
                     .name
                     .filter(|name| !name.is_empty())
-                    .map(|name| self.names.put(name));
+                    .map(|name| put(&mut self.names, name));
                 let original = mapping.original.unwrap_or(Position { column: 0, line: 1 });
 
                 if index == self.sources_content.len() {
@@ -231,15 +221,15 @@ impl GenMapping {
     }
 
     /// Records the content of a source, adding the source when it is new.
-    pub fn set_source_content(&mut self, source: &str, content: Option<&str>) {
-        let index = self.sources.put(source);
+    pub fn set_source_content(&mut self, source: &str, content: Option<Arc<str>>) {
+        let index = put(&mut self.sources, source);
 
         if self.sources_content.len() <= index {
             self.sources_content.resize(index + 1, None);
         }
 
         if let Some(entry) = self.sources_content.get_mut(index) {
-            *entry = content.map(str::to_owned);
+            *entry = content;
         }
     }
 
@@ -253,9 +243,9 @@ impl GenMapping {
             file: self.file.filter(|file| !file.is_empty()),
             ignore_list: Some(Vec::new()),
             mappings: codec::encode(&self.mappings),
-            names: self.names.array,
+            names: self.names.into_iter().collect(),
             source_root: None,
-            sources: self.sources.array.into_iter().map(Some).collect(),
+            sources: self.sources.into_iter().map(Some).collect(),
             sources_content: Some(self.sources_content),
         }
     }
@@ -270,9 +260,9 @@ impl GenMapping {
             file: self.file.clone().filter(|file| !file.is_empty()),
             ignore_list: Some(Vec::new()),
             mappings: codec::encode(&self.mappings),
-            names: self.names.array.clone(),
+            names: self.names.iter().cloned().collect(),
             source_root: None,
-            sources: self.sources.array.iter().cloned().map(Some).collect(),
+            sources: self.sources.iter().cloned().map(Some).collect(),
             sources_content: Some(self.sources_content.clone()),
         }
     }

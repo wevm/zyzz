@@ -165,7 +165,7 @@ mod native {
             &json!({ "modules": edited, "native": native }),
         );
 
-        insta::assert_snapshot!(edit["modules"]["a.ts"].to_string(), @"0");
+        insta::assert_snapshot!(edit["modules"]["a.ts"].to_string(), @"null");
         insta::assert_snapshot!(text(&edit["modules"]["b.ts"]["code"]), @r#"
 
         import {Native as __zyzzNative} from 'zyzz/runtime';

@@ -7,6 +7,8 @@
 //! index is out of range reads `None`, where JavaScript reads `undefined`. Only malformed maps
 //! carry such indexes.
 
+use std::sync::Arc;
+
 use serde_json::Value as Json;
 
 use crate::error::{Error, Result};
@@ -24,7 +26,7 @@ pub struct TraceMap {
     /// Sources resolved against the source root.
     pub resolved_sources: Vec<String>,
     /// Source contents.
-    pub sources_content: Option<Vec<Option<String>>>,
+    pub sources_content: Option<Vec<Option<Arc<str>>>>,
 }
 
 /// One decoded mapping, as `eachMapping` reports it.
@@ -118,7 +120,12 @@ impl TraceMap {
                 .and_then(Json::as_str)
                 .map(str::to_owned),
             sources,
-            sources_content: strings("sourcesContent"),
+            sources_content: strings("sourcesContent").map(|contents| {
+                contents
+                    .into_iter()
+                    .map(|text| text.map(Arc::from))
+                    .collect()
+            }),
         }))
     }
 

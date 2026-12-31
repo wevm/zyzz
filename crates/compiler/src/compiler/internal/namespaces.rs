@@ -52,22 +52,7 @@ pub fn rewrite(
         return Ok((css.to_owned(), previous.cloned()));
     }
 
-    // Last bindings win across the module, including equivalent escaped spellings.
-    let mut names: Vec<(Option<String>, Arc<str>)> = Vec::new();
-
-    for value in namespaces {
-        let key = value.prefix.as_deref().and_then(identifiers::read);
-
-        match names.iter_mut().find(|(existing, _)| *existing == key) {
-            Some(entry) => entry.1 = Arc::clone(&value.name),
-            None => names.push((key, Arc::clone(&value.name))),
-        }
-    }
-
-    let mut visitor = Rewrite {
-        declared: FxHashSet::default(),
-        names,
-    };
+    let mut visitor = Rewrite::new(namespaces);
     let rewritten = at_rules::transform_with(
         &Options {
             code: css,
@@ -107,6 +92,48 @@ pub fn rewrite(
     };
 
     Ok((output, Some(compose(previous, &map, declarations.len())?)))
+}
+
+/// Rewrites a module's rules like [`rewrite`], keeping the one line each holds. Rules without
+/// namespace-sensitive selectors keep their text, which equal rules of other modules repeat.
+///
+/// # Errors
+///
+/// Returns the at-rule transport's validation and parser errors.
+pub fn rewrite_lines(css: &str, namespaces: &[Definition]) -> Result<String> {
+    let mut output = String::with_capacity(css.len() + namespaces.len() * 48);
+    let mut visitor = Rewrite::new(namespaces);
+
+    for value in namespaces {
+        output.push_str(&namespace::statement(value));
+        output.push('\n');
+    }
+
+    for (index, line) in css.split('\n').enumerate() {
+        if index > 0 {
+            output.push('\n');
+        }
+
+        visitor.changed = false;
+
+        let rewritten = at_rules::transform_with(
+            &Options {
+                code: line,
+                filename: "zyzz.css",
+                minify: true,
+                ..Options::default()
+            },
+            &mut visitor,
+        )?;
+
+        output.push_str(if visitor.changed {
+            &rewritten.code
+        } else {
+            line
+        });
+    }
+
+    Ok(output)
 }
 
 /// Maps the transform's output through the previous map, shifted below prepended declarations.
@@ -152,7 +179,8 @@ fn compose(previous: &EncodedSourceMap, map: &str, offset: usize) -> Result<Enco
             .sources_content
             .as_ref()
             .and_then(|contents| contents.get(index))
-            .and_then(Option::as_deref);
+            .cloned()
+            .flatten();
 
         composed.set_source_content(source, content);
     }
@@ -167,6 +195,8 @@ fn position(value: i64) -> u32 {
 
 /// The selector and namespace visitor of `Namespaces.rewrite`.
 struct Rewrite {
+    /// Whether a rewritten selector differs from its input.
+    changed: bool,
     declared: FxHashSet<String>,
     names: Vec<(Option<String>, Arc<str>)>,
 }
@@ -190,7 +220,10 @@ impl<'i> Visitor<'i> for Rewrite {
 
     fn visit_selector_list(&mut self, selectors: &mut SelectorList<'i>) -> Result<()> {
         for selector in &mut selectors.0 {
-            *selector = self.selector(selector, true);
+            let rewritten = self.selector(selector, true);
+
+            self.changed |= *selector != rewritten;
+            *selector = rewritten;
         }
 
         Ok(())
@@ -198,6 +231,26 @@ impl<'i> Visitor<'i> for Rewrite {
 }
 
 impl Rewrite {
+    fn new(namespaces: &[Definition]) -> Self {
+        // Last bindings win across the module, including equivalent escaped spellings.
+        let mut names: Vec<(Option<String>, Arc<str>)> = Vec::new();
+
+        for value in namespaces {
+            let key = value.prefix.as_deref().and_then(identifiers::read);
+
+            match names.iter_mut().find(|(existing, _)| *existing == key) {
+                Some(entry) => entry.1 = Arc::clone(&value.name),
+                None => names.push((key, Arc::clone(&value.name))),
+            }
+        }
+
+        Self {
+            changed: false,
+            declared: FxHashSet::default(),
+            names,
+        }
+    }
+
     fn name(&self, prefix: Option<&str>) -> Option<&Arc<str>> {
         self.names
             .iter()

@@ -2,6 +2,7 @@
 //!
 //! `src/web/internal/Context.ts` declares types only, so it has no Rust counterpart.
 
+pub mod area;
 pub mod block;
 pub mod class_name;
 pub mod combination;

@@ -10,6 +10,28 @@ import type * as ValueSyntax from './Value.js'
 import type * as VariableSets from '../Vars.js'
 import * as Literal from './Literal.js'
 import * as VariableData from './VariableSets.js'
+import {
+  complete,
+  create,
+  definition,
+  expression,
+  identity,
+  is,
+  isExpression,
+  reference,
+  web,
+} from './Reference.js'
+
+export {
+  complete,
+  create,
+  definition,
+  expression,
+  identity,
+  is,
+  isExpression,
+  web,
+}
 
 /** Ordered category fallbacks shared by runtime lookup and inferred token names. */
 export const propertyGroups = {
@@ -384,9 +406,6 @@ export function bind<tokens extends Theme.Tokens>(
   ) as Theme.Definition<tokens>
 }
 
-/** Retains full scopes when styles may have been compiled in another graph. */
-export const complete = Symbol('zyzz.contract.complete')
-
 /** Opaque data shared by a definition and its compatible extensions. */
 export type Contract = {
   /** Whether values belong to independent variables rather than fixed theme categories. */
@@ -403,11 +422,6 @@ export type Contract = {
   readonly shorthands?: Shorthands.Map | undefined
   readonly [complete]?: boolean | undefined
   readonly [identity]?: string | undefined
-}
-
-/** Constructs a frozen reference without registering global state. */
-export function create(options: Omit<Reference, typeof reference>): Reference {
-  return Object.freeze({ ...options, [reference]: true as const })
 }
 
 /** Ordered web expression segments retain live references until CSS emission. */
@@ -430,18 +444,6 @@ export type Composition<
   readonly parts: readonly (string | Reference)[]
 }
 
-/** Identifies structured web expressions independently of literal CSS text. */
-export const expression = Symbol('zyzz.expression')
-
-/** Recognizes compiler-owned expression data without invoking getters. */
-export function isExpression(value: unknown): value is Expression {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    Object.getOwnPropertyDescriptor(value, expression)?.value === true
-  )
-}
-
 /** Builds an immutable expression from statically extracted segments. */
 export function compose(
   parts: readonly (string | Reference | Binding.Reference)[],
@@ -451,9 +453,6 @@ export function compose(
     parts: Object.freeze([...parts]),
   })
 }
-
-/** Marks web-only references distinctly from portable tokens. */
-export const web = Symbol('zyzz.web.variable')
 
 /** Web reference with the original token domain. */
 export type Variable<group extends Group = Group> = `var(--${string})` &
@@ -485,9 +484,6 @@ export function variables<tree>(tree: tree): Vars<tree> {
   ) as Vars<tree>
 }
 
-/** Internal definition metadata; never enumerable consumer output. */
-export const definition = Symbol('zyzz.theme')
-
 /** Supported scalar token groups. */
 export type Group =
   | 'number'
@@ -506,27 +502,6 @@ export type Group =
   | 'letterSpacing'
   | 'lineHeight'
   | 'textColor'
-
-/** Stable package/module/binding identity supplied by source adapters. */
-export const identity = Symbol('zyzz.contract.identity')
-
-/** Recognizes references without invoking getters on untrusted style values. */
-export function is(value: unknown): value is Reference {
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    Object.getOwnPropertyDescriptor(value, reference)?.value !== true
-  )
-    return false
-
-  if (!Object.isFrozen(value)) return false
-
-  const fields = Object.getOwnPropertyDescriptors(value)
-
-  return ['contract', 'group', 'path', 'value'].every(
-    (key) => fields[key] && 'value' in fields[key]!,
-  )
-}
 
 /** Immutable theme data carried directly by each definition. */
 export type Metadata = {
@@ -693,8 +668,6 @@ export type Reference<group extends Group = Group> = {
   readonly path: string
   readonly value: Value
 }
-
-const reference = Symbol('zyzz.token')
 
 /** Resolves configured token names, with specific color groups first. */
 export function resolve(value: unknown, options: resolve.Options): unknown {

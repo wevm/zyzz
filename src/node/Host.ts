@@ -14,10 +14,10 @@ import * as AtRules from '../compiler/internal/AtRules.js'
 import * as Catalogs from '../compiler/internal/Catalogs.js'
 import * as ClassName from '../web/internal/ClassName.js'
 import * as Contracts from './internal/Contracts.js'
+import { ExtractError } from '../compiler/internal/ExtractError.js'
 import * as Relative from '../compiler/internal/Relative.js'
 import * as Scheme from '../internal/Scheme.js'
 import * as Snapshot from './internal/Snapshot.js'
-import * as Source from '../compiler/Source.js'
 import * as Transform from '../compiler/Transform.js'
 import * as ThemeRules from '../web/internal/Themes.js'
 
@@ -446,7 +446,7 @@ export async function create(options: create.Options): Promise<Runtime> {
               resolutions[specifier] = target
           }
         } catch (error) {
-          throw new Source.ExtractError([
+          throw new ExtractError([
             {
               code: 'unsupported_syntax',
               source: moduleId,

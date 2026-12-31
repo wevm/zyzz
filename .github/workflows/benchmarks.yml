@@ -168,6 +168,7 @@ jobs:
           uname -a > bench/results/platform.txt
           pnpm exec vp test bench --run --no-file-parallelism --outputJson bench/results/timings.json
           mv bench/results "$RUNNER_TEMP/benchmark-baseline"
+          if grep -q 'function zyzzModule' bench/Compilation.ts; then echo 'source-lane=graph' >> "$GITHUB_OUTPUT"; fi
       - name: Clone repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -272,8 +273,15 @@ jobs:
         env:
           BENCH_BASELINE_MODE: same-runner
           BASELINE_DIRECTORY: ${{ steps.baseline.outcome == 'success' && format('{0}/benchmark-baseline', runner.temp) || '' }}
+          BASELINE_SOURCE_LANE: ${{ steps.baseline.outputs.source-lane }}
         run: |
           node bench/Compare.ts bench/results "$BASELINE_DIRECTORY" "$RUNNER_TEMP/benchmark-action" > "$RUNNER_TEMP/benchmark-comparison.md"
+          # Base revisions that compile the source lane without a graph have no comparable sizes to gate.
+          if test "$BASELINE_SOURCE_LANE" != graph; then
+            jq '.entries.size[].benches |= map(select(.name | contains("/zyzz-source / ") | not))' "$RUNNER_TEMP/benchmark-action/size-baseline.json" > "$RUNNER_TEMP/size-baseline.json"
+            mv "$RUNNER_TEMP/size-baseline.json" "$RUNNER_TEMP/benchmark-action/size-baseline.json"
+            printf '%s\n' 'The base revision compiles the source lane without a graph, so `zyzz-source` size changes do not fail this run.' >> "$RUNNER_TEMP/benchmark-comparison.md"
+          fi
           printf '# Benchmark Report\n\n[Workflow run](%s/%s/actions/runs/%s)\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/benchmark-report.md"
           cat bench/results/frameworks.md >> "$RUNNER_TEMP/benchmark-report.md"
           printf '\n<details>\n<summary>Baseline changes</summary>\n\n' >> "$RUNNER_TEMP/benchmark-report.md"
@@ -397,8 +405,8 @@ jobs:
           node scripts/benchmark-manifest.ts
           mkdir -p "$BENCH_RENDER_OUTPUT"
           printf '%s\n' "$BASE_SHA" > "$BENCH_RENDER_OUTPUT/commit.txt"
-          if grep -q "cssOutput:'grouped'" bench/Runtime.ts && ! grep -q 'cssOutput' src/Config.ts; then
-            printf '%s\n' 'No comparable render baseline: the base revision does not support grouped configuration output.' > "$BENCH_RENDER_OUTPUT/unavailable.txt"
+          if ! test -f src/compiler/internal/Rules.ts; then
+            printf '%s\n' 'No comparable render baseline: the base revision does not compile one sorted stylesheet.' > "$BENCH_RENDER_OUTPUT/unavailable.txt"
             cat "$BENCH_RENDER_OUTPUT/unavailable.txt" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi

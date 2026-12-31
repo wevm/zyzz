@@ -1,6 +1,9 @@
 /** Escapes class tokens and shares unit names across a graph's compilations. @module */
 
 import * as Identity from '../../internal/Identity.js'
+import { state } from './Keys.js'
+
+export { complete, labels, references, rules, state, units } from './Keys.js'
 
 /** Escapes a generated class token for use as a CSS selector. */
 export function selector(value: string): string {
@@ -9,25 +12,6 @@ export function selector(value: string): string {
     (character) => `\\${character.codePointAt(0)!.toString(16)} `,
   )
 }
-
-/** Carries exact emitted rule bodies for graph-wide collision checks. */
-export const rules = Symbol('zyzz.css.rules')
-
-/** Carries a compilation's unit naming scope in, and its naming decisions out. */
-export const units = Symbol('zyzz.css.units')
-
-/**
- * Marks a graph compiled once with every module, whose stylesheets load together.
- * Only its modules may reuse names that unrelated modules introduce.
- */
-export const complete = Symbol('zyzz.css.complete')
-
-/**
- * Marks an application graph holding every module that may interpolate a style definition into
- * a selector, whose contracts no consumer reads. Production class lists then omit identity
- * classes that no selector references.
- */
-export const references = Symbol('zyzz.css.references')
 
 /** One compilation's unit names. */
 export type Units = {
@@ -38,9 +22,6 @@ export type Units = {
   /** Names chosen so far, keyed by namespace and body, and whether each was reused. */
   readonly used: ReadonlyMap<string, Decision>
 }
-
-/** Exposes a scope's shared name table to compilers outside this JavaScript realm. */
-export const state = Symbol('zyzz.css.units.state')
 
 /** Reads and updates one scope's shared name table without naming units. */
 export type State = {
@@ -153,8 +134,7 @@ export function registry(): registry.ReturnType {
           },
           record(decisions) {
             for (const [key, decision] of decisions) {
-              if (!decision.borrowed)
-                insert(key, decision.name, options.owner)
+              if (!decision.borrowed) insert(key, decision.name, options.owner)
               used.set(key, decision)
             }
           },
@@ -196,9 +176,6 @@ export declare namespace registry {
     ) => Units
   }
 }
-
-/** Carries authored names between source extraction and CSS emission. */
-export const labels = Symbol('zyzz.css.labels')
 
 /** Authored names retained on extracted style data. */
 export type Labels = Readonly<

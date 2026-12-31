@@ -1144,29 +1144,29 @@ export const { style } = defineConfig({ composition: 'independent' })
       // Each module stylesheet loads alone, and the complete stylesheet keeps one rule per name.
       expect(await Fs.readFile(Path.join(outDir, 'b.ts.css'), 'utf8'))
         .toMatchInlineSnapshot(`
-        ".z_q7GXvW0 {
-          color: red;
-        }
+          ".zcred {
+            color: red;
+          }
 
-        .z_S7Ghdp1 {
-          padding: 4px;
-        }
-        "
-      `)
+          .zp4X {
+            padding: 4px;
+          }
+          "
+        `)
       expect(await Fs.readFile(Path.join(outDir, 'zyzz.css'), 'utf8'))
         .toMatchInlineSnapshot(`
-        ".z_q7GXvW0 {
-          color: red;
-        }
+          ".zcred {
+            color: red;
+          }
 
-        .z_q7GXvW1 {
-          padding: 8px;
-        }
-        .z_S7Ghdp1 {
-          padding: 4px;
-        }
-        "
-      `)
+          .zp8X {
+            padding: 8px;
+          }
+          .zp4X {
+            padding: 4px;
+          }
+          "
+        `)
 
       const browser = await chromium.launch()
 
@@ -1244,18 +1244,18 @@ export const { style } = defineConfig({ composition: 'independent' })
 
       expect(await Fs.readFile(Path.join(outDir, 'zyzz.css'), 'utf8'))
         .toMatchInlineSnapshot(`
-        ".z_q7GXvW0 {
-          padding: 8px;
-        }
-        .z_S7Ghdp0 {
-          color: red;
-        }
+          ".zp8X {
+            padding: 8px;
+          }
+          .zcred {
+            color: red;
+          }
 
-        .z_S7Ghdp1 {
-          padding: 4px;
-        }
-        "
-      `)
+          .zp4X {
+            padding: 4px;
+          }
+          "
+        `)
     } finally {
       await host.close()
       await Fs.rm(root, { force: true, recursive: true })
@@ -2834,16 +2834,14 @@ describe('packageContracts', () => {
           .toMatchInlineSnapshot(`
             "
             const __zyzzComposition103=/*#__PURE__*/[{className:"z_u3iffL2"},{className:"z_u3iffL2 z_u3iffL3"}].map(Object.freeze);
-
-            import { Props as __zyzzProps } from 'zyzz/runtime';
-            import {style} from '@acme/tokens';export function view(active:boolean){return __zyzzComposition103[((styles.one as unknown)||styles.one(),0)|((active)?((styles.two as unknown)||styles.two(),1):0)]}namespace styles{export const one=/*#__PURE__*/__zyzzProps.create({className:"z_WnYDl60"});export const two=/*#__PURE__*/__zyzzProps.create({className:"z_WnYDl61"})}"
+            import {style} from '@acme/tokens';export function view(active:boolean){return __zyzzComposition103[((active)?1:0)]}"
           `)
         expect(await Fs.readFile(Path.join(root, 'dist/view.ts.css'), 'utf8'))
           .toMatchInlineSnapshot(`
             ".z-theme-acme_2f_variables-variables{--z-acme_2f_variables-color-ink:#123456;--z-acme_2f_variables-spacing-16:16px;}
             .z-theme-acme-theme{--z-acme-spacing-16:16px;--z-acme-color-ink:#123456;}
-            .z_WnYDl60{padding:var(--z-acme-spacing-16,16px);}
-            .z_WnYDl61{color:var(--z-acme-color-ink,#123456);}
+            .zzzSqp5Tp{padding:var(--z-acme-spacing-16,16px);}
+            .zzz8EKuW5{color:var(--z-acme-color-ink,#123456);}
             .z_u3iffL2{padding:var(--z-acme-spacing-16,16px);}
             .z_u3iffL3{color:var(--z-acme-color-ink,#123456);}"
           `)

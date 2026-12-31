@@ -15,7 +15,10 @@ import type * as Vars from '../Vars.js'
 import type * as Css from '../web/Css.js'
 import type { cssFunction } from '../web/cssFunction.js'
 import type * as Namespace from '../web/internal/Namespace.js'
+import { ExtractError } from './internal/ExtractError.js'
 import * as Wire from './internal/Wire.js'
+
+export { ExtractError }
 
 /** A direct definition call available for a later source rewriter. */
 export type Call = {
@@ -302,25 +305,4 @@ export declare namespace extract {
     /** Stable scope keys and validated local theme definitions. */
     readonly vars: Readonly<Record<string, Theme.Definition>>
   }
-}
-
-/** Aggregated source diagnostics; no partial result is returned. */
-export class ExtractError extends Error {
-  /** Freezes source diagnostics in source order. */
-  constructor(diagnostics: readonly Diagnostic[]) {
-    const ordered = [...diagnostics].sort((a, b) => a.start - b.start)
-
-    super(
-      ordered
-        .map((item) => `${item.source}:${item.start}: ${item.message}`)
-        .join('\n'),
-    )
-    this.diagnostics = Object.freeze(
-      ordered.map((item) => Object.freeze({ ...item })),
-    )
-  }
-  /** Immutable source failures. */
-  readonly diagnostics: readonly Diagnostic[]
-  /** Stable namespaced error identifier. */
-  override name = 'Source.ExtractError'
 }

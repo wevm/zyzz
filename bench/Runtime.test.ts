@@ -100,13 +100,11 @@ describe('browser', () => {
                     })
 
                     const helperExports =
-                      kind === 'variants'
-                        ? 'Composition, Recipe'
-                        : kind === 'dynamic'
-                          ? 'Dynamic'
-                          : kind === 'callable' || kind === 'overrides'
-                            ? 'Props'
-                            : ''
+                      kind === 'dynamic'
+                        ? 'Dynamic'
+                        : kind === 'callable' || kind === 'overrides'
+                          ? 'Props'
+                          : ''
                     const helperBundle =
                       library === 'zyzz' && helperExports
                         ? await Esbuild.build({

@@ -1,4 +1,4 @@
-//! Normalizes CSS lexical spellings before keyword comparison.
+//! Normalizes CSS lexical spellings before keyword comparison and line breaks before emission.
 
 /// Replaces comments with spaces, decodes escapes, and lowercases ASCII letters.
 ///
@@ -76,4 +76,38 @@ fn push_decoded(output: &mut String, character: Option<char>) {
         }
         _ => output.push('\u{fffd}'),
     }
+}
+
+/// Appends a rule's text as one line, which source maps and hosts that join stylesheets rely on.
+/// CSS reads authored line breaks as spaces outside strings, and as nothing after the backslash
+/// that continues a string.
+pub fn push_line(output: &mut String, text: &str) {
+    let mut rest = text;
+
+    while let Some((line, next)) = rest.split_once('\n') {
+        let line = line.strip_suffix('\r').unwrap_or(line);
+
+        if let Some(line) = line.strip_suffix('\\').filter(|line| !escapes(line)) {
+            output.push_str(line);
+
+            // A digit or space after the break would otherwise join an escape before it.
+            let digits = line.trim_end_matches(|character: char| character.is_ascii_hexdigit());
+
+            if (1..=6).contains(&(line.len() - digits.len())) && escapes(digits) {
+                output.push(' ');
+            }
+        } else {
+            output.push_str(line);
+            output.push(' ');
+        }
+
+        rest = next;
+    }
+
+    output.push_str(rest);
+}
+
+/// Whether text ends with a backslash that escapes what follows it.
+fn escapes(text: &str) -> bool {
+    (text.len() - text.trim_end_matches('\\').len()) % 2 == 1
 }

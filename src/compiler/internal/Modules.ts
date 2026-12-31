@@ -25,70 +25,103 @@ export type Records = {
   readonly units: readonly (readonly [string, boolean, string])[]
 }
 
+/** Module fields that cross the engine boundary as raw text beside the JSON. */
+export type Texts = {
+  readonly code: string
+  readonly css: string
+  readonly cssMap: string
+  readonly map: string
+}
+
 /**
- * Rebuilds one module's frozen transform output. Records decode when first read, so a module
- * whose classes, rules, and units are never read skips their parsing.
- * @param value - The encoded module, with its records unless `records` holds them.
- * @param source - Module text the engine left out of the maps' `sourcesContent`.
- * @param records - The encoded records, which `transform.compile` writes apart.
+ * Rebuilds one module's frozen transform output. Records and separate maps decode when first
+ * read, so a module whose classes, rules, units, or maps are never read skips their parsing.
+ * @param value - The encoded module, without the fields that `options` supplies.
+ * @param options - Module text and the fields the engine wrote apart.
  * @returns The output `Transform.compile` returns.
  */
 export function decode(
-  value: Omit<Encoded, keyof Records> & Partial<Records>,
-  source?: string | undefined,
-  records?: string | undefined,
+  value: Partial<Encoded> & Pick<Encoded, 'vars'>,
+  options: decode.Options = {},
 ): Transform.compile.ReturnType {
-  // The engine writes `0` for content the caller supplied separately, so it crosses once.
-  if (source !== undefined)
-    for (const map of [value.cssMap, value.map]) {
-      const contents = map.sourcesContent as (string | null | 0)[] | undefined
+  const { records, source, texts } = options
 
+  // The engine writes `0` for content the caller supplied separately, so it crosses once.
+  function restore(map: Mapping.EncodedSourceMap): Mapping.EncodedSourceMap {
+    const contents = map.sourcesContent as (string | null | 0)[] | undefined
+
+    if (source !== undefined)
       for (let index = 0; index < (contents?.length ?? 0); index++)
         if (contents![index] === 0) contents![index] = source
-    }
+
+    return map
+  }
 
   let decoded: Records | undefined =
     records === undefined ? (value as Records) : undefined
   let classes: Transform.compile.ReturnType['classes'] | undefined
+  let cssMap: Mapping.EncodedSourceMap | undefined
+  let map: Mapping.EncodedSourceMap | undefined
   let rules: Transform.compile.ReturnType[typeof ClassName.rules] | undefined
   let units: Transform.compile.ReturnType[typeof ClassName.units] | undefined
   const read = () => (decoded ??= JSON.parse(records!) as Records)
 
   const result = {
-    ...(value.shared
-      ? {
-          [ThemeRules.shared]: Object.freeze(
-            value.shared.map((resource) => Object.freeze(resource)),
-          ),
-        }
-      : {}),
     // Parsed records are fresh, so they freeze in place rather than as copies.
     get classes() {
       return (classes ??= Object.freeze(read().classes))
     },
-    code: value.code,
-    css: value.css,
-    cssMap: value.cssMap,
-    map: value.map,
-    vars: Object.freeze(Object.setPrototypeOf(value.vars, null)),
+    code: texts?.code ?? value.code!,
+    css: texts?.css ?? value.css!,
+    get cssMap() {
+      return (cssMap ??= restore(
+        texts ? JSON.parse(texts.cssMap) : value.cssMap!,
+      ))
+    },
+    get map() {
+      return (map ??= restore(texts ? JSON.parse(texts.map) : value.map!))
+    },
+    vars: Object.freeze(Object.assign(Object.create(null), value.vars)),
   }
 
-  Object.defineProperties(result, {
-    [ClassName.rules]: {
-      enumerable: false,
-      get: () => (rules ??= Object.freeze(read().rules)),
-    },
-    [ClassName.units]: {
-      enumerable: false,
-      get: () =>
-        (units ??= new Map(
-          read().units.map(([key, borrowed, name]) => [
-            key,
-            { borrowed, name },
-          ]),
-        )),
-    },
-  })
+  if (value.shared)
+    Object.assign(result, {
+      [ThemeRules.shared]: Object.freeze(
+        value.shared.map((resource) => Object.freeze(resource)),
+      ),
+    })
+
+  // Lean output holds no records, and defining each accessor takes a few microseconds.
+  if (!decoded || decoded.rules)
+    Object.defineProperties(result, {
+      [ClassName.rules]: {
+        enumerable: false,
+        get: () => (rules ??= Object.freeze(read().rules)),
+      },
+      [ClassName.units]: {
+        enumerable: false,
+        get: () =>
+          (units ??= new Map(
+            read().units.map(([key, borrowed, name]) => [
+              key,
+              { borrowed, name },
+            ]),
+          )),
+      },
+    })
 
   return Object.freeze(result) as Transform.compile.ReturnType
+}
+
+/** Decoding inputs beside the encoded module. */
+export declare namespace decode {
+  /** Fields the engine wrote outside the module's JSON. */
+  type Options = {
+    /** JSON text of the module's records. */
+    readonly records?: string | undefined
+    /** Module text the engine left out of the maps' `sourcesContent`. */
+    readonly source?: string | undefined
+    /** Code, stylesheet, and map texts. */
+    readonly texts?: Texts | undefined
+  }
 }

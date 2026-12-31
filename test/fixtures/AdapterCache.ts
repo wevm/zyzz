@@ -62,12 +62,16 @@ try {
     }
     return {
       code,
-      parses: calls(['oxc-parser', 'parseSync']),
+      // Vite scans modules in the engine, and other adapters parse them for their own walks.
+      parses: calls(
+        ['oxc-parser', 'parseSync'],
+        ['../../dist/compiler/internal/Scan.js', 'encode'],
+      ),
       // The engine reports unchanged modules, whose decoded results the host keeps. Web modules
-      // decode in `Modules`, and native modules in `Results`.
+      // decode through `Modules.decode`, and native modules through `Results`.
       modules: calls(
-        ['../../dist/compiler/internal/Modules.js', 'decode'],
-        ['../../dist/compiler/internal/Results.js', 'nativeModule'],
+        ['../../dist/compiler/bundle.js', 'decode'],
+        ['../../dist/compiler/bundle.js', 'nativeModule'],
       ),
     }
   }

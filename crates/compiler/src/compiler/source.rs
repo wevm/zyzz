@@ -94,6 +94,8 @@ pub struct RuntimeInput {
 /// The reads a statically known composition argument keeps once its application is skipped.
 #[derive(Clone, Debug)]
 pub struct KnownInput {
+    /// Whether the callee read drops once a graph proves that no import cycle holds the module.
+    pub acyclic: bool,
     /// Authored callee, read for truthiness so initialization failures still throw.
     pub callee: Arc<str>,
     /// Left operand of a conditional `&&` argument.
@@ -139,6 +141,9 @@ pub struct Call<'a> {
     pub composition_case: bool,
     /// Names of precompiled presence alternatives in bitmask order.
     pub composition_cases: Option<Vec<Arc<str>>>,
+    /// For each binding read, the start of its application when the read drops once a graph
+    /// proves that no import cycle holds the module.
+    pub composition_hoisted: Vec<Option<u32>>,
     /// Starts of a compile-time composition's input applications that keep no guard, since
     /// they always follow their definition's initialization.
     pub composition_settled: Vec<u32>,
@@ -2040,6 +2045,21 @@ fn portable(module_id: &str) -> bool {
             .all(|part| !part.is_empty() && part != "." && part != "..")
 }
 
+/// Rejects a module identity that is not portable.
+pub(crate) fn validate(module_id: &str) -> Result<()> {
+    if portable(module_id) {
+        return Ok(());
+    }
+
+    Err(Error::Extract(ExtractError::new(vec![Diagnostic {
+        code: Code::InvalidModule,
+        end: 0,
+        message: "Expected a portable package-relative module ID without absolute paths, backslashes, or traversal segments.".to_owned(),
+        source: Arc::from(module_id),
+        start: 0,
+    }])))
+}
+
 /// Strips `/\.[cm]?[jt]sx?$/` from a file name.
 fn stem(name: &str) -> &str {
     for extension in [
@@ -2133,18 +2153,9 @@ fn exported_style(
 /// literals, with every diagnostic. Other errors are the failures the TypeScript compiler
 /// rethrows, such as invalid configuration options.
 pub fn extract<'a>(allocator: &'a Allocator, options: &Options<'_, 'a>) -> Result<Extracted<'a>> {
+    validate(options.module_id)?;
+
     let module_id: Arc<str> = Arc::from(options.module_id);
-
-    if !portable(options.module_id) {
-        return Err(Error::Extract(ExtractError::new(vec![Diagnostic {
-            code: Code::InvalidModule,
-            end: 0,
-            message: "Expected a portable package-relative module ID without absolute paths, backslashes, or traversal segments.".to_owned(),
-            source: module_id,
-            start: 0,
-        }])));
-    }
-
     let namespace = namespace(options.module_id);
     let owned;
     let parsed = if let Some(parsed) = options.parsed {

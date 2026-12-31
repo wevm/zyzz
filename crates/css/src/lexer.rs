@@ -413,11 +413,10 @@ impl Lexer {
     }
 
     fn new() -> Self {
-        let mut types: FxHashMap<&'static str, Entry> = data::TYPES
-            .iter()
+        let mut types: FxHashMap<&'static str, Entry> = entries(data::TYPES)
             .map(|(name, syntax)| {
                 (
-                    *name,
+                    name,
                     Entry::new(EntryKind::Type, name, Source::Syntax(syntax)),
                 )
             })
@@ -432,11 +431,10 @@ impl Lexer {
             }
         }
 
-        let properties = data::PROPERTIES
-            .iter()
+        let properties = entries(data::PROPERTIES)
             .map(|(name, syntax)| {
                 (
-                    *name,
+                    name,
                     Entry::new(EntryKind::Property, name, Source::Syntax(syntax)),
                 )
             })
@@ -780,6 +778,13 @@ impl Lexer {
             outcome.iterations,
         ))
     }
+}
+
+/// The names and grammars of a generated table.
+fn entries(table: &'static str) -> impl Iterator<Item = (&'static str, &'static str)> {
+    table
+        .split_terminator('\0')
+        .filter_map(|entry| entry.split_once('\t'))
 }
 
 /// Builds css-tree's `SyntaxReferenceError`.

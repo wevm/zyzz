@@ -397,10 +397,9 @@ describe('customMedia API page', () => {
     expect(output.shared).toMatchInlineSnapshot(
       `"@custom-media --z-custommedia-compact (width < 40rem);"`,
     )
-    expect(output.css).toMatchInlineSnapshot(`
-      ".z_oRwC0_0{display:block;}
-      @media (--z-custommedia-compact){.z_oRwC0_1{display:none;}}"
-    `)
+    expect(output.css).toMatchInlineSnapshot(
+      `".z_oRwC0_0{display:block;}@media (--z-custommedia-compact){.z_oRwC0_0{display:none;}}"`,
+    )
     expect(compile(combined!).shared).toMatchInlineSnapshot(
       `"@custom-media --z-custommedia-wideHover (width >= 64rem) and (hover: hover);"`,
     )

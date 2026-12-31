@@ -290,6 +290,7 @@ impl<'a> Visit<'a> for Walker<'_, 'a> {
                         ..(*style.style).clone()
                     };
                     let application = Application {
+                        acyclic: true,
                         callee_end: node.callee.span().end,
                         class_override: None,
                         class_read: None,
@@ -754,6 +755,8 @@ pub fn collect<'o, 'a>(options: Options<'o, 'a>) -> Result<Collected<'a>> {
         options.semantic,
         options.calls,
         applications::Options {
+            // The graph that proves it links after extraction.
+            acyclic: false,
             dynamic: true,
             exported: true,
         },
@@ -855,6 +858,7 @@ fn compose<'o, 'a>(
     let mut conditions: u32 = 0;
     let mut attributes: FxHashMap<Arc<str>, Arc<str>> = FxHashMap::default();
     let mut guards: Vec<Arc<str>> = Vec::new();
+    let mut hoisted: Vec<Option<u32>> = Vec::new();
     let mut settled: Vec<u32> = Vec::new();
 
     let mut input = |inputs: &mut Vec<RuntimeInput>,
@@ -1039,6 +1043,7 @@ fn compose<'o, 'a>(
                 && (nested.composition.is_some() || nested.runtime_composition.is_some())
         }) {
             guards.extend(nested.composition.iter().flatten().cloned());
+            hoisted.extend_from_slice(&nested.composition_hoisted);
             settled.extend_from_slice(&nested.composition_settled);
             input(
                 &mut inputs,
@@ -1108,6 +1113,7 @@ fn compose<'o, 'a>(
                 && let Some(input) = inputs.last_mut()
             {
                 input.known = Some(KnownInput {
+                    acyclic: call.ownership.is_none() && application.acyclic,
                     callee: Arc::clone(&guard),
                     condition: match resolved {
                         Expression::LogicalExpression(logical) if conditional => {
@@ -1129,6 +1135,9 @@ fn compose<'o, 'a>(
                 settled.push(application.start);
             } else {
                 guards.push(guard);
+                hoisted.push(
+                    (call.ownership.is_none() && application.acyclic).then_some(application.start),
+                );
             }
         }
 
@@ -1216,6 +1225,7 @@ fn compose<'o, 'a>(
         call.runtime_composition = Some(inputs.clone());
     } else {
         call.composition = Some(guards);
+        call.composition_hoisted = hoisted;
         call.composition_settled = settled;
     }
 

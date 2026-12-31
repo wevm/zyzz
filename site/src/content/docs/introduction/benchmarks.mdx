@@ -149,7 +149,7 @@ Literal adapters perform different work. Tailwind runs `compile(...).build(candi
 
 Panda runs its Node driver for [code generation and extraction](https://panda-css.com/docs/get-started/why-panda), including source rewriting by its esbuild transformer. Zyzz starts with validated definitions and independent composition. These in-memory compiler results do not establish end-to-end bundler performance.
 
-Current comparisons use grouped CSS output. Atomic output remains the application default. Browser correctness checks are separate from timing samples. See the [current methodology](https://github.com/wevm/zyzz/blob/main/bench/README.md), [adapter workloads](https://github.com/wevm/zyzz/blob/main/bench/adapters/README.md), and [native benchmarks](https://github.com/wevm/zyzz/blob/main/bench/native/README.md) for those suites.
+Current comparisons use grouped CSS output, except variants, which use atomic output. Atomic output remains the application default. Browser correctness checks are separate from timing samples. See the [current methodology](https://github.com/wevm/zyzz/blob/main/bench/README.md), [adapter workloads](https://github.com/wevm/zyzz/blob/main/bench/adapters/README.md), and [native benchmarks](https://github.com/wevm/zyzz/blob/main/bench/native/README.md) for those suites.
 
 ## Reproduce
 

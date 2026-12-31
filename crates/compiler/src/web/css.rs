@@ -20,9 +20,10 @@ use crate::error::{Error, Result};
 use crate::generated::cascade;
 use crate::generated::literal::Kind;
 use crate::internal::token::{Composition, CssOutput, Part, Reference};
-use crate::internal::{identity, literal, targets};
+use crate::internal::{identity, lexical, literal, targets};
 use crate::js;
 use crate::style::{Declaration, Label, Labels, NamedStyle, Value};
+use crate::web::internal::area;
 use crate::web::internal::class_name::{self, CreateOptions, Registry, Units, Used, Visibility};
 use crate::web::internal::contributions;
 use crate::web::internal::themes::{self, Emitted, Resource, Scope, Shared, Themes};
@@ -373,7 +374,7 @@ struct Lines {
     reason = "Each flag records one independent property of the compilation."
 )]
 struct Compiler<'a> {
-    conditional_rules: FxHashMap<String, Conditional>,
+    conditional_rules: FxHashMap<String, Vec<Conditional>>,
     /// The style index that created each rule, by rule index.
     creators: Vec<usize>,
     conflicts: FxHashMap<&'a str, u32>,
@@ -434,6 +435,59 @@ fn media_or_supports(condition: &str) -> bool {
     })
 }
 
+/// Writes the rules of one class in authored order.
+fn conditional(selector: &str, parts: &[Conditional]) -> String {
+    let mut output = String::new();
+    // Declarations after a nested rule start a block, since engines may hoist them above it.
+    let mut open = false;
+    let mut nested = false;
+
+    for part in parts {
+        // Inactive conditions must surround the class rather than leave a matched empty wrapper.
+        let outside = part
+            .conditions
+            .iter()
+            .any(|condition| media_or_supports(condition))
+            && !part
+                .conditions
+                .iter()
+                .any(|condition| condition.starts_with('@') && !media_or_supports(condition));
+        let (at_rules, inner): (Vec<Arc<str>>, Vec<Arc<str>>) = part
+            .conditions
+            .iter()
+            .cloned()
+            .partition(|condition| outside && condition.starts_with('@'));
+
+        if open && (outside || (nested && inner.is_empty())) {
+            output.push('}');
+            open = false;
+        }
+
+        if outside {
+            let rule = format!("{selector}{{{}}}", wrap(&inner, &part.value));
+
+            output.push_str(&wrap(&at_rules, &rule));
+            continue;
+        }
+
+        if !open {
+            output.push_str(selector);
+            output.push('{');
+            open = true;
+            nested = false;
+        }
+
+        nested |= !inner.is_empty();
+        output.push_str(&wrap(&inner, &part.value));
+    }
+
+    if open {
+        output.push('}');
+    }
+
+    output
+}
+
 /// Wraps a body in conditions, outermost first.
 fn wrap(conditions: &[Arc<str>], body: &str) -> String {
     if conditions.is_empty() {
@@ -474,6 +528,11 @@ fn with(conditions: &[Arc<str>], condition: Option<&Arc<str>>) -> Vec<Arc<str>> 
 
 fn canonical(property: &str) -> &str {
     literal::alias(property).unwrap_or(property)
+}
+
+/// The property of serialized `name:value;` text.
+fn name(text: &str) -> &str {
+    text.split_once(':').map_or(text, |(name, _)| name)
 }
 
 /// Matches `^(min|max)?(<names>)$` without case.
@@ -1036,7 +1095,7 @@ impl<'a> Compiler<'a> {
             identity
         } else {
             self.unit_key.clear();
-            self.unit_key.push('\u{1}');
+            self.unit_key.push(class_name::CONTEXTUAL);
             self.unit_key.push_str(&identity);
             units.name(&self.unit_key, namespace)
         };
@@ -1066,7 +1125,8 @@ impl<'a> Compiler<'a> {
                 .iter()
                 .any(|condition| media_or_supports(condition))
         {
-            self.conditional_rules.insert(identity.clone(), conditional);
+            self.conditional_rules
+                .insert(identity.clone(), vec![conditional]);
         }
 
         if let Some(explicit) = state.explicit {
@@ -1237,15 +1297,15 @@ impl<'a> Compiler<'a> {
             let mut body = std::mem::take(&mut self.unit_body);
 
             for domain in order {
-                body.clear();
+                let texts: SmallVec<[&str; 4]> = prepared
+                    .domains
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, current)| **current == domain)
+                    .map(|(index, _)| prepared.range(index, index + 1))
+                    .collect();
 
-                for (index, current) in prepared.domains.iter().enumerate() {
-                    if *current == domain {
-                        body.push_str(prepared.range(index, index + 1));
-                    }
-                }
-
-                self.unit(state, &body, units);
+                self.units(state, &texts, &mut body, units);
             }
 
             self.unit_body = body;
@@ -1259,40 +1319,86 @@ impl<'a> Compiler<'a> {
         };
 
         for list in self.by_domain(&items).into_values() {
-            // Conditional rules stay contextual to keep their order against base declarations.
-            if list
-                .iter()
-                .filter_map(|index| items.get(*index))
-                .any(|item| !item.conditions.is_empty())
-            {
-                for item in list.iter().filter_map(|index| items.get(*index)) {
-                    let mode = state.mode;
+            let mut list = list.iter().filter_map(|index| items.get(*index)).peekable();
 
-                    self.emit(
-                        state,
-                        wrap(&item.conditions, &item.value),
-                        item.property,
-                        false,
-                        mode,
-                        Some(Conditional {
-                            conditions: Rc::clone(&item.conditions),
-                            value: Rc::clone(&item.value),
-                        }),
-                        units,
-                    );
+            // A sorted stylesheet renders conditional units after declarations, so the domain's
+            // leading declarations share rules of their own.
+            if units.sorted() || list.clone().all(|item| item.conditions.is_empty()) {
+                let mut texts: SmallVec<[&str; 4]> = SmallVec::new();
+
+                while let Some(item) = list.next_if(|item| item.conditions.is_empty()) {
+                    texts.push(&item.value);
                 }
 
+                if !texts.is_empty() {
+                    self.units(state, &texts, &mut String::new(), units);
+                }
+            }
+
+            // One unit keeps the order of the domain's other declarations.
+            let mut parts: Vec<Conditional> = Vec::new();
+
+            for item in list {
+                match parts.last_mut() {
+                    Some(last) if last.conditions == item.conditions => {
+                        last.value = [&*last.value, &*item.value].concat().into();
+                    }
+                    _ => parts.push(Conditional {
+                        conditions: Rc::clone(&item.conditions),
+                        value: Rc::clone(&item.value),
+                    }),
+                }
+            }
+
+            if parts.is_empty() {
                 continue;
             }
 
-            let mut body = String::new();
+            let body: String = parts
+                .iter()
+                .map(|part| wrap(&part.conditions, &part.value))
+                .collect();
 
-            for item in list.iter().filter_map(|index| items.get(*index)) {
-                body.push_str(&item.value);
+            self.unit(state, &body, true, units);
+
+            if let Some(name) = state.names.last() {
+                self.conditional_rules
+                    .entry(name.to_string())
+                    .or_insert(parts);
+            }
+        }
+    }
+
+    /// Records the declarations of one conflict domain, in authored order. They share one rule,
+    /// or take one each where a sorted stylesheet renders them alike, since more styles repeat
+    /// one declaration than several.
+    fn units(
+        &mut self,
+        state: &mut Application<'a>,
+        texts: &[&str],
+        body: &mut String,
+        units: &mut Units<'_>,
+    ) {
+        let split = units.sorted()
+            && texts.iter().enumerate().all(|(index, later)| {
+                texts
+                    .get(..index)
+                    .unwrap_or_default()
+                    .iter()
+                    .all(|earlier| area::separable(name(earlier), name(later)))
+            });
+
+        if split {
+            for text in texts {
+                self.unit(state, text, false, units);
             }
 
-            self.unit(state, &body, units);
+            return;
         }
+
+        body.clear();
+        body.extend(texts.iter().copied());
+        self.unit(state, body, false, units);
     }
 
     /// Records a rule body under its identity, keeping the creator of a replaced rule.
@@ -1307,12 +1413,23 @@ impl<'a> Compiler<'a> {
     }
 
     /// Names one shared declaration unit and records its rule.
-    fn unit(&mut self, state: &mut Application<'a>, body: &str, units: &mut Units<'_>) {
+    fn unit(
+        &mut self,
+        state: &mut Application<'a>,
+        body: &str,
+        conditional: bool,
+        units: &mut Units<'_>,
+    ) {
         let namespace = state.css_namespace.as_deref();
 
         self.unit_key.clear();
         self.unit_key.push_str(namespace.unwrap_or_default());
         self.unit_key.push('\n');
+
+        if conditional {
+            self.unit_key.push(class_name::CONDITIONAL);
+        }
+
         self.unit_key.push_str(body);
 
         // A repeated unit whose rule still holds its body keeps its name. Only its first repeat
@@ -1868,6 +1985,8 @@ fn run<'a>(
         }
     }
 
+    units.finish();
+
     if !compiler.diagnostics.is_empty() {
         return Err(Error::Css(std::mem::take(&mut compiler.diagnostics)));
     }
@@ -1954,34 +2073,15 @@ fn run<'a>(
         selector.push('.');
         selector.push_str(&class_name::selector(printed));
 
-        let conditional = compiler.conditional_rules.get(name).filter(|conditional| {
-            !conditional
-                .conditions
-                .iter()
-                .any(|condition| condition.starts_with('@') && !media_or_supports(condition))
-        });
-        let Some(conditional) = conditional else {
+        let Some(parts) = compiler.conditional_rules.get(name) else {
             scoped_css.push_str(&selector);
             scoped_css.push('{');
-            scoped_css.push_str(body);
+            lexical::push_line(&mut scoped_css, body);
             scoped_css.push('}');
             continue;
         };
 
-        // Inactive conditions must surround the class rather than leave a matched empty wrapper.
-        let (at_rules, nested): (Vec<Arc<str>>, Vec<Arc<str>>) = conditional
-            .conditions
-            .iter()
-            .cloned()
-            .partition(|condition| condition.starts_with('@'));
-        let inner = wrap(&nested, &conditional.value);
-        let mut rule = String::with_capacity(selector.len() + inner.len() + 2);
-
-        rule.push_str(&selector);
-        rule.push('{');
-        rule.push_str(&inner);
-        rule.push('}');
-        scoped_css.push_str(&wrap(&at_rules, &rule));
+        lexical::push_line(&mut scoped_css, &conditional(&selector, parts));
     }
 
     let mut rules = std::mem::take(&mut compiler.rules);
@@ -2036,7 +2136,7 @@ fn run<'a>(
         rules,
         scoped_css,
         shared: (!scopes.resources.is_empty()).then_some(scopes.resources),
-        units: units.used().clone(),
+        units: units.take(),
         vars: scopes.classes,
     })
 }

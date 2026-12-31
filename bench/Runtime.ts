@@ -7,7 +7,6 @@ import * as Fs from 'node:fs/promises'
 import * as Path from 'node:path'
 import * as Vm from 'node:vm'
 import { chromium } from 'playwright'
-import { Transform } from 'zyzz/compiler'
 import * as Compilation from './Compilation.js'
 import * as Corpus from './Corpus.js'
 
@@ -128,16 +127,11 @@ export async function create(options: create.Options): Promise<Bundle> {
           "return {...props,className:input.className?props.className+' '+input.className:props.className,style:input.style}"
 
         if (library === 'zyzz') {
-          const output = Transform.compile({
-            composition: 'independent',
-            cssOutput: 'grouped',
-            moduleId: 'benchmark/variants.ts',
-            source: `import {Config,cx} from 'zyzz';const {style,variants}=Config.create({cssOutput:'grouped'});namespace styles{${definitions.map((definition, index) => `export const card${index}=variants(${JSON.stringify(definition)});`).join('')}export const override=style({paddingBottom:'3px'})}export function apply(index,input){let props;switch(index){${names.map((name, index) => `case ${index}:props=cx(styles.${name}(${selection}),styles.override());break;`).join('')}}${finish}}`,
+          // Atomic output lets recipes share the rules of equal choices.
+          return zyzz({
+            cssOutput: 'atomic',
+            source: `import {cx,style,variants} from 'zyzz';namespace styles{${definitions.map((definition, index) => `export const card${index}=variants(${JSON.stringify(definition)});`).join('')}export const override=style({paddingBottom:'3px'})}export function apply(index,input){let props;switch(index){${names.map((name, index) => `case ${index}:props=cx(styles.${name}(${selection}),styles.override());break;`).join('')}}${finish}}`,
           })
-          return {
-            css: Compilation.minify(output.css),
-            javascript: await bundle(output.code),
-          }
         }
 
         if (library === 'panda') {
@@ -187,17 +181,11 @@ export async function create(options: create.Options): Promise<Bundle> {
 
             return `style((values:{width:\`\${number}px\`;alpha:number})=>({${JSON.stringify(fixed).slice(1, -1)},width:values.width,opacity:values.alpha}))`
           })
-          const output = Transform.compile({
-            composition: 'independent',
-            cssOutput: 'grouped',
-            moduleId: 'benchmark/runtime.ts',
-            source: `import {Config} from 'zyzz';const {style}=Config.create({cssOutput:'grouped'});const applications=[${definitions.join(',')}];export function apply(index,input){return applications[index](input)}`,
-          })
 
-          return {
-            css: Compilation.minify(output.css),
-            javascript: await bundle(output.code),
-          }
+          return zyzz({
+            cssOutput: 'grouped',
+            source: `import {style} from 'zyzz';const applications=[${definitions.join(',')}];export function apply(index,input){return applications[index](input)}`,
+          })
         }
 
         const css = literals
@@ -232,12 +220,12 @@ export async function create(options: create.Options): Promise<Bundle> {
 
         const source = (() => {
           if (kind === 'direct')
-            return `import {Config} from 'zyzz';const {style}=Config.create({cssOutput:'grouped'}); namespace styles {${definitions.join('')}} ${application(names.map((name) => `styles.${name}()`))}`
+            return `import {style} from 'zyzz'; namespace styles {${definitions.join('')}} ${application(names.map((name) => `styles.${name}()`))}`
 
           if (kind === 'cached')
-            return `import {Config} from 'zyzz';const {style}=Config.create({cssOutput:'grouped'}); ${application(literals.map((style) => `style(${JSON.stringify(style)})()`))}`
+            return `import {style} from 'zyzz'; ${application(literals.map((style) => `style(${JSON.stringify(style)})()`))}`
 
-          return `import {Config} from 'zyzz';const {style}=Config.create({cssOutput:'grouped'});
+          return `import {style} from 'zyzz';
             namespace styles { ${definitions.join('')} }
             const applications = [${names.map((name) => `styles.${name}`).join(',')}];
             export function apply(index, overrides) {
@@ -245,17 +233,7 @@ export async function create(options: create.Options): Promise<Bundle> {
             }`
         })()
 
-        const output = Transform.compile({
-          composition: 'independent',
-          cssOutput: 'grouped',
-          moduleId: 'benchmark/runtime.ts',
-          source,
-        })
-
-        return {
-          css: Compilation.minify(output.css),
-          javascript: await bundle(output.code),
-        }
+        return zyzz({ cssOutput: 'grouped', source })
       }
 
       if (library === 'baseline') {
@@ -477,6 +455,18 @@ async function bundle(source: string): Promise<string> {
   })
 
   return result.outputFiles[0]!.text
+}
+
+/** Compiles, minifies, and bundles one authored Zyzz application. */
+async function zyzz(
+  options: Compilation.zyzzModule.Options,
+): Promise<Compilation.Bundle> {
+  const output = Compilation.zyzzModule(options)
+
+  return {
+    css: Compilation.minify(output.css),
+    javascript: await bundle(output.code),
+  }
 }
 
 /** Scalar corpus declarations for independent browser style verification. */

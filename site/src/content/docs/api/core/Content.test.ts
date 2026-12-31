@@ -504,7 +504,7 @@ describe('cx API page', () => {
         color-scheme: light dark;
       }
 
-      .z_SlmzrP0, .z_SlmzrP1 {
+      .zc_7eQsTo, .z_SlmzrP1 {
         color: var(--z-color-foreground, light-dark(#171717, #fafafa));
       }
       "
@@ -1039,7 +1039,7 @@ describe('vars API page', () => {
         color-scheme: light dark;
       }
 
-      .z_CcF--v0 {
+      .zp_bagk9C {
         padding: var(--z-spacing-page, 1rem);
       }
       "

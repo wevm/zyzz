@@ -2,7 +2,8 @@
  * Builds the native addon with profile-guided optimization. An instrumented build compiles the
  * repository's authored modules through `scripts/train-binding.ts`, and the release build lays out
  * and inlines code for the paths that training exercised. Windows ARM64 uses an uninstrumented
- * release build until its toolchain emits valid profiles.
+ * release build until its toolchain emits valid profiles. Linux x64 builds with glibc also link the
+ * functions that short processes execute next to each other.
  *
  * `--target <triple>` selects one of the napi targets in `crates/binding/package.json`, and
  * defaults to the host. Training runs the instrumented addon, so the host must be able to load it.
@@ -72,33 +73,33 @@ build(['--release'], `-Cprofile-generate=${profiles}`, {
 })
 
 // 2. Train in a separate process, which writes its profile when it exits.
-ChildProcess.execFileSync(
-  process.execPath,
-  [
-    Path.join(root, 'scripts/train-binding.ts'),
-    Path.join(
-      root,
-      'binding',
-      `zyzz.${parseTriple(target).platformArchABI}.node`,
-    ),
-  ],
-  { cwd: root, stdio: 'inherit' },
-)
+train([])
 
-// 3. Merge the raw profiles and build the release addon from them.
-ChildProcess.execFileSync(
-  profdata(),
+// 3. Merge the raw profiles and build the release addon from them. Inlining divides a function's
+// counts among its callers, and the weight keeps blocks that ran once from rounding to zero.
+profdata([
+  'merge',
+  '-o',
+  merged,
+  ...Fs.readdirSync(profiles)
+    .filter((file) => file.endsWith('.profraw'))
+    .map((file) => `--weighted-input=4096,${Path.join(profiles, file)}`),
+])
+build(
+  ['--release'],
   [
-    'merge',
-    '-o',
-    merged,
-    ...Fs.readdirSync(profiles)
-      .filter((file) => file.endsWith('.profraw'))
-      .map((file) => Path.join(profiles, file)),
-  ],
-  { cwd: root, stdio: 'inherit' },
+    `-Cprofile-use=${merged}`,
+    ...(target === 'x86_64-unknown-linux-gnu' && target === host()
+      ? [
+          // Blocks that training never reached move out of the functions the script places.
+          '-Cllvm-args=-enable-split-machine-functions',
+          '-Cllvm-args=-mfs-psi-cutoff=0',
+          `-Clink-arg=-Wl,-T,${layout()}`,
+        ]
+      : []),
+  ].join(' '),
+  {},
 )
-build(['--release'], `-Cprofile-use=${merged}`, {})
 
 /** Runs `napi build` with extra rustc flags. */
 function build(
@@ -135,8 +136,74 @@ function host(): string {
   return triple
 }
 
-/** Locates `llvm-profdata` from the toolchain's `llvm-tools` component. */
-function profdata(): string {
+/**
+ * Writes a linker script that orders functions by how many startups execute them, where a startup
+ * compiles one example of the guides. Linux maps 64 KB of a file around each page fault, so
+ * startup code scattered over the addon costs a short process time and memory.
+ */
+function layout(): string {
+  const examples = train(['--list'], 'pipe').trim().split('\n')
+  const counts = new Map<string, number>()
+
+  for (const example of examples) {
+    const raw = Path.join(profiles, 'startup.profraw')
+    const profile = Path.join(profiles, 'startup.profdata')
+
+    train(['--startup', example], 'pipe', { LLVM_PROFILE_FILE: raw })
+    profdata(['merge', '-o', profile, raw])
+
+    // Functions with internal linkage follow their codegen unit's name and a semicolon.
+    for (const [, name] of profdata(
+      ['show', '--all-functions', '--covered', profile],
+      'pipe',
+    ).matchAll(/^(?:.*;)?(_\S+)$/gm))
+      counts.set(name!, (counts.get(name!) ?? 0) + 1)
+  }
+
+  const names = Array.from(counts.keys()).sort(
+    (a, b) => counts.get(b)! - counts.get(a)! || (a < b ? -1 : 1),
+  )
+  const path = Path.join(profiles, 'layout.ld')
+
+  Fs.writeFileSync(
+    path,
+    `SECTIONS
+{
+  .text.startup_functions :
+  {
+    ${[
+      // Constructors, the allocator, and the standard library have no profile.
+      '*(.text.startup .text.startup.*)',
+      '*(.text.unlikely.napi_register_module_v1 .text.unlikely._RN*_10std_detect*)',
+      '*libmimalloc_sys*.rlib:*(.text .text.*)',
+      ...[
+        '3std',
+        '4core3fmt',
+        '4core3num',
+        '4core3str',
+        '5alloc',
+        '6memchr',
+      ].map((path) => `*(.text._RNv*_${path}*)`),
+      // The lexer handles each byte with its own function, and any file may use them all.
+      '*(.text.hot.*13byte_handlers*19NoTokensLexerConfig*)',
+      ...names.map(
+        (name) => `*(.text.hot.${name} .text.unlikely.${name} .text.${name})`,
+      ),
+    ].join('\n    ')}
+  }
+}
+INSERT BEFORE .text;
+`,
+  )
+
+  return path
+}
+
+/** Runs `llvm-profdata` from the toolchain's `llvm-tools` component, and returns its output. */
+function profdata(
+  args: readonly string[],
+  stdio: 'inherit' | 'pipe' = 'inherit',
+): string {
   const path = Path.join(
     rustc(['--print', 'sysroot']).trim(),
     'lib/rustlib',
@@ -150,7 +217,12 @@ function profdata(): string {
       `llvm-profdata is missing at ${path}. Install the toolchain's llvm-tools component.`,
     )
 
-  return path
+  return ChildProcess.execFileSync(path, args, {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 2 ** 28,
+    stdio,
+  })
 }
 
 /** Runs `rustc` from the repository's pinned toolchain. */
@@ -159,4 +231,25 @@ function rustc(args: readonly string[]): string {
     cwd: root,
     encoding: 'utf8',
   })
+}
+
+/** Runs `scripts/train-binding.ts` on the instrumented addon, and returns its output. */
+function train(
+  args: readonly string[],
+  stdio: 'inherit' | 'pipe' = 'inherit',
+  env: Readonly<Record<string, string>> = {},
+): string {
+  return ChildProcess.execFileSync(
+    process.execPath,
+    [
+      Path.join(root, 'scripts/train-binding.ts'),
+      Path.join(
+        root,
+        'binding',
+        `zyzz.${parseTriple(target).platformArchABI}.node`,
+      ),
+      ...args,
+    ],
+    { cwd: root, encoding: 'utf8', env: { ...process.env, ...env }, stdio },
+  )
 }

@@ -18,7 +18,7 @@ indexmap = "2"
 insta = "1"
 lightningcss = { version = "=1.0.0-alpha.72", default-features = false, features = ["visitor"] }
 memchr = "2"
-mimalloc = "0.1"
+mimalloc = { version = "0.1", features = ["no_thp"] }
 napi = { version = "3", default-features = false, features = ["napi6"] }
 napi-build = "2"
 napi-derive = "3"

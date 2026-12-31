@@ -63,11 +63,12 @@ fn execute(jobs: usize, threads: usize, job: &(dyn Fn(usize) + Sync), caller: &m
     });
 }
 
-/// Result text. ASCII is Latin-1 as well, which JavaScript copies without decoding.
+/// Result text. ASCII is Latin-1 as well, which JavaScript copies without decoding. The
+/// WebAssembly runtime ends Latin-1 text at its first NUL, which separates the engine's results.
 type Text = Either<Latin1String, String>;
 
 fn text(output: String) -> Text {
-    if output.is_ascii() {
+    if cfg!(not(target_family = "wasm")) && output.is_ascii() {
         Either::A(Latin1String::from(output))
     } else {
         Either::B(output)

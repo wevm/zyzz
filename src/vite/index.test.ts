@@ -2257,6 +2257,128 @@ createRoot(document.querySelector('#root')!).render(<App />)`,
     }
   })
 
+  test('production keeps code that earlier plugins rewrite', async () => {
+    const names = Array.from({ length: 12 }, (_, index) => `card${index}`)
+    const { config, root } = await create({
+      'index.html': `<!doctype html><html><head><title>Fixture</title></head><body><script type="module" src="/main.ts"></script></body></html>`,
+      // Calling a project's own style function makes each card a contribution to every graph.
+      'config.ts': `import { Config } from 'zyzz';export const { style } = Config.create({ vars: { color: { ink: 'black' } } });`,
+      'main.ts': `${names.map((name) => `import { ${name} } from './${name}';`).join('')}document.body.className = [${names.map((name) => `${name}().className`).join(',')}].join(' ');`,
+      ...Object.fromEntries(
+        names.map((name, index) => [
+          `${name}.ts`,
+          `import { style } from './config';export const ${name} = style({ order: ${index} });`,
+        ]),
+      ),
+    })
+
+    try {
+      const result = await Vite.build({
+        ...config,
+        build: { minify: false, write: false },
+        plugins: [
+          {
+            enforce: 'pre',
+            name: 'rewrite',
+            transform(code, id) {
+              if (/card\d+\.ts$/.test(id))
+                return code.replace('order: ', 'order: 1000')
+            },
+          },
+          ...config.plugins!,
+        ],
+      })
+      if (Array.isArray(result) || !('output' in result))
+        throw new Error('Expected one Vite build output')
+
+      const stylesheet = result.output
+        .filter(
+          (file) => file.type === 'asset' && file.fileName.endsWith('.css'),
+        )
+        .map((file) => (file.type === 'asset' ? String(file.source) : ''))
+        .join('\n')
+
+      const orders = [...stylesheet.matchAll(/order: ?(\d+)/g)].map((match) =>
+        Number(match[1]),
+      )
+
+      expect(orders.length).toMatchInlineSnapshot(`12`)
+      expect(orders.filter((order) => order < 1000)).toMatchInlineSnapshot(`[]`)
+    } finally {
+      await Fs.rm(root, { recursive: true, force: true })
+    }
+  })
+
+  test('production watch rebuilds follow contribution edits', async () => {
+    const contribution = (selector: string) =>
+      `import { style } from 'zyzz';import { global } from 'zyzz/web';import { card } from './card';global({ body: { margin: 0 } });export const label = style({ selectors: { [\`${selector}\`]: { color: 'green' } } });`
+    const { config, root } = await create({
+      'index.html': `<!doctype html><html><head><title>Fixture</title></head><body><script type="module" src="/main.ts"></script></body></html>`,
+      'card.ts': `import { style } from 'zyzz';export const card = style({ color: 'red' });`,
+      'main.ts': `import { card } from './card';document.body.className = card().className;`,
+      // No module imports the contribution, so only discovery reads its selectors.
+      'unimported.ts': contribution('.parent:hover &'),
+    })
+    const changes = Watch.create({ path: 'unimported.ts', timeoutMs: 10000 })
+    let code = ''
+    let watcher: { close: () => Promise<void> } | undefined
+
+    try {
+      const result = await Vite.build({
+        ...config,
+        build: { minify: false, watch: {} },
+      })
+      if (!('on' in result)) throw new Error('Expected a Vite build watcher')
+
+      watcher = result
+
+      const built = changes.next()
+
+      result.on('event', async (event) => {
+        if (event.code === 'ERROR') changes.onResult({ error: event.error })
+        if (event.code !== 'BUNDLE_END') return
+
+        await event.result.close()
+
+        const assets = Path.join(root, 'dist/assets')
+        const files = await Fs.readdir(assets)
+
+        code = await Fs.readFile(
+          Path.join(assets, files.find((file) => file.endsWith('.js'))!),
+          'utf8',
+        )
+        changes.onResult({
+          result: { changed: ['unimported.ts'], files: ['unimported.ts'] },
+        })
+      })
+      await built
+
+      expect(/z-style-[\w-]+-card/.test(code)).toMatchInlineSnapshot(`false`)
+
+      // The rebuild compiles card again with the selector that now names it.
+      await changes.next(() =>
+        Fs.writeFile(
+          Path.join(root, 'unimported.ts'),
+          contribution('${card}:hover &'),
+        ),
+      )
+
+      expect(/z-style-[\w-]+-card/.test(code)).toMatchInlineSnapshot(`true`)
+
+      await changes.next(() =>
+        Fs.writeFile(
+          Path.join(root, 'unimported.ts'),
+          contribution('.parent:hover &'),
+        ),
+      )
+
+      expect(/z-style-[\w-]+-card/.test(code)).toMatchInlineSnapshot(`false`)
+    } finally {
+      await watcher?.close()
+      await Fs.rm(root, { recursive: true, force: true })
+    }
+  }, 60_000)
+
   test('derives contracts for installed packages without sidecars', async () => {
     const { config, root } = await create({
       'index.html': `<!doctype html><html><head><title>Fixture</title></head><body><script type="module" src="/main.ts"></script></body></html>`,

@@ -200,6 +200,7 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       value = {
         compiler: Graph.create(),
         contracts: Object.create(null),
+        contributed: undefined,
         fallback: Graph.create(),
         imports: Object.create(null),
         modules: Object.create(null),
@@ -213,30 +214,45 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
   }
 
   /**
-   * Development merges every module a transform reaches into one graph per environment, so
-   * modules compile once per change instead of once per importer. A module's output depends only
-   * on its own import closure, so the merged graph returns the output a closure compile would.
-   * Transforms that merge changes in one event loop turn share one compile. While some other
-   * module fails, the requested closure compiles alone and reports only its own errors, as before.
+   * Adds a walk's modules to an environment's graph, which compiles again when any changed. In a
+   * build, `own` names the transformed module, the only one whose text the walk may replace. An
+   * importer can finish reading a module from disk after earlier plugins rewrote it.
    */
-  async function compileProject(
-    environment: Environment,
-    input: Graph.compile.Options,
-    id: string,
+  function merge(
+    value: Project,
+    input: Pick<Graph.compile.Options, 'contracts' | 'imports' | 'modules'>,
+    own?: string,
   ) {
-    const value = project(environment)
+    const held = (module: string) =>
+      own !== undefined &&
+      module !== own &&
+      Object.hasOwn(value.modules, module)
 
-    if (value.outcome === undefined) value.stale = true
+    for (const [module, record] of Object.entries(input.imports ?? {})) {
+      // A walk resolves only the packed dependencies it reached, so a contract's records add up.
+      const resolutions = Object.hasOwn(input.modules, module)
+        ? record
+        : { ...value.imports[module], ...record }
 
-    for (const [module, source] of Object.entries(input.modules))
-      if (value.modules[module] !== source) {
-        value.modules[module] = source
+      if (!held(module) && !same(value.imports[module], resolutions)) {
+        // An earlier plugin can drop an import that the text on disk authored, which still scopes
+        // documents, so the links keep those of every version a build merged.
+        const targets = new Set(
+          Object.hasOwn(value.imports, module) ? links.get(module) : undefined,
+        )
+
+        for (const target of Object.values(resolutions))
+          if (target !== null) targets.add(target)
+
+        links.set(module, targets)
+        value.imports[module] = resolutions
         value.stale = true
       }
+    }
 
-    for (const [module, resolutions] of Object.entries(input.imports ?? {}))
-      if (!same(value.imports[module], resolutions)) {
-        value.imports[module] = resolutions
+    for (const [module, source] of Object.entries(input.modules))
+      if (!held(module) && value.modules[module] !== source) {
+        value.modules[module] = source
         value.stale = true
       }
 
@@ -245,8 +261,25 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
         value.contracts[module] = contract
         value.stale = true
       }
+  }
 
-    if (value.stale)
+  /**
+   * Compiles every module a transform reaches in one graph per environment, so modules compile
+   * once per change instead of once per importer. A module's output depends only on its own import
+   * closure, so the merged graph returns the output a closure compile would. Transforms that merge
+   * changes in one event loop turn share one compile. While some other module fails, the requested
+   * closure compiles alone and reports only its own errors, as before.
+   */
+  async function compileProject(
+    environment: Environment,
+    input: Graph.compile.Options,
+    id: string,
+  ) {
+    const value = project(environment)
+
+    merge(value, input, environment.mode === 'dev' ? undefined : id)
+
+    if (value.stale || value.outcome === undefined)
       await (value.pending ??= new Promise<void>((resolve) =>
         setImmediate(() => {
           value.pending = undefined
@@ -274,7 +307,62 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
     if ('result' in outcome && Object.hasOwn(outcome.result.modules, id))
       return outcome.result
 
-    return value.fallback.compile(input)
+    if (environment.mode === 'dev') return value.fallback.compile(input)
+
+    // A build's walk stops at merged modules, so the graph supplies the rest of the closure.
+    const closure = new Set([
+      id,
+      ...[...(contributionFiles.get(environment) ?? [])].map(sourceId),
+    ])
+
+    for (const module of closure)
+      for (const target of Object.values(value.imports[module] ?? {}))
+        if (target !== null) closure.add(target)
+
+    const pick = <value>(record: Readonly<Record<string, value>>) =>
+      Object.fromEntries(
+        Object.entries(record).filter(([module]) => closure.has(module)),
+      )
+
+    return value.fallback.compile({
+      ...input,
+      contracts: pick(value.contracts),
+      imports: pick(value.imports),
+      modules: pick(value.modules),
+    })
+  }
+
+  /**
+   * Merges a build's contribution sources and their closures into its graph once. Every graph of
+   * a build holds them, and each module compile waits for them before it merges its own closure.
+   */
+  function contribute(environment: Environment, host: Host) {
+    const value = project(environment)
+
+    return (value.contributed ??= (async () => {
+      const sources = await discover(environment, host)
+      const walked = walk(environment, host)
+      const files = [...sources].filter(([file]) =>
+        contributionFiles.get(environment)?.has(file),
+      )
+
+      // The walk below visits sources in order, so their lookups start together first.
+      for (const [file, source] of files)
+        walked.prefetch(
+          file,
+          snapshot(environment).parse({ moduleId: sourceId(file), source })
+            .program,
+        )
+
+      for (const [file, source] of files)
+        await walked.visit(
+          file,
+          entries(environment).get(file)?.source ?? source,
+        )
+
+      await walked.dependencies()
+      merge(value, walked)
+    })())
   }
 
   const discoveries = new WeakMap<Environment, Promise<Map<string, string>>>()
@@ -284,7 +372,8 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
   const assets = new Map<string, string>()
   const catalogs = new Map<string, Catalogs.Catalog>()
   const edges = new Map<string, ReadonlySet<string>>()
-  const graphs = new Map<string, ReadonlySet<string>>()
+  // The modules and contracts each merged module imports, which scope built documents.
+  const links = new Map<string, ReadonlySet<string>>()
   const initializers = new WeakMap<Environment, Entry>()
   const sourceEntrypoints = new Set<string>()
   const identities = new Map<string, string>()
@@ -863,12 +952,15 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
     return output
   }
 
-  async function compileEntry(
-    entry: Entry,
+  /**
+   * Reads modules with their import closures into one compile input. Within a build's merged graph
+   * a walk stops at the modules the graph already holds, whose closures merged with them.
+   */
+  function walk(
+    environment: Environment,
     host: Host,
-    code?: string,
-    allSources = false,
     everything = false,
+    merged?: Project,
   ) {
     // Every compile visits the discovered project, so modules share lookups. Watcher events
     // drop the resolutions and contracts a change can affect. Full-project compiles look up
@@ -881,16 +973,16 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       }
       if (everything) return fresh
 
-      let value = lookups.get(entry.environment)
+      let value = lookups.get(environment)
       if (!value) {
         value = fresh
-        lookups.set(entry.environment, value)
+        lookups.set(environment, value)
       }
       return value
     })()
 
     // Full-project compiles walk afresh, as they look up afresh.
-    const memos = everything ? undefined : importEdges(entry.environment)
+    const memos = everything ? undefined : importEdges(environment)
 
     async function resolve(source: string, importer: string) {
       if (isBuiltin(source)) return { id: source, external: true }
@@ -906,7 +998,7 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       const resolved = await pending
       if (!resolved) return resolved
 
-      if (entry.environment.mode === 'dev') {
+      if (environment.mode === 'dev') {
         const source = optimized().get(resolved.id.split('?')[0]!)
         if (source) return { ...resolved, id: source }
       }
@@ -952,7 +1044,6 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
       indexed = new Map()
 
-      const environment = entry.environment
       const metadata =
         environment.mode === 'dev'
           ? environment.depsOptimizer?.metadata
@@ -989,7 +1080,7 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
         pending = packages
           .read(file, {
             read: async (path) => {
-              const source = await snapshot(entry.environment).read(path)
+              const source = await snapshot(environment).read(path)
               read.add(path)
               return source
             },
@@ -1024,10 +1115,10 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       host.watch(file)
 
       const id = sourceId(file)
-      let cached = reads.get(entry.environment)
+      let cached = reads.get(environment)
       if (!cached) {
         cached = new Map()
-        reads.set(entry.environment, cached)
+        reads.set(environment, cached)
       }
       // Earlier plugins can rewrite a module before this one sees it, as router plugins drop
       // server routes from client route trees. Its importers read the code Vite transformed, so
@@ -1035,12 +1126,11 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       // Full-project compilation must not reuse reads from concurrent module transforms.
       const text =
         source ??
-        (everything
-          ? undefined
-          : entries(entry.environment).get(file)?.source) ??
+        (everything ? undefined : entries(environment).get(file)?.source) ??
         (everything ? undefined : cached.get(file)) ??
-        (await snapshot(entry.environment).read(file))
+        (await snapshot(environment).read(file))
       if (!everything) cached.set(file, text)
+      if (merged?.modules[id] === text) return
 
       modules[id] = text
 
@@ -1069,7 +1159,7 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
       imports[id] = resolutions
 
-      const parsed = snapshot(entry.environment).parse({
+      const parsed = snapshot(environment).parse({
         moduleId: id,
         source: text,
       })
@@ -1217,22 +1307,104 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       memos?.set(file, { lazy: targets, resolutions, steps, text })
     }
 
-    await visit(entry.file, code)
+    const loaded = new Set<string>()
 
-    const connected = new Set(files)
-    const entryContracts = new Set(Object.keys(contracts))
+    async function expand(id: string): Promise<void> {
+      if (loaded.has(id)) return
+
+      loaded.add(id)
+
+      for (const dependency of stylesheetDependencies(id, contracts[id]!)) {
+        let owner = id
+
+        for (const specifier of dependency) {
+          if (
+            typeof specifier !== 'string' ||
+            !specifier ||
+            specifier.includes('\0')
+          )
+            throw new Error('Invalid packed stylesheet dependency.')
+
+          const target = await resolve(specifier, owner)
+          if (!target || !Path.isAbsolute(target.id))
+            throw new Error('Unable to resolve packed stylesheet dependency.')
+
+          imports[owner] ??= Object.create(null)
+          imports[owner]![specifier] = target.id
+
+          contracts[target.id] ??= (await readContract(
+            target.id.split(/[?#]/)[0]!,
+            true,
+          ))!
+
+          await expand(target.id)
+          owner = target.id
+        }
+      }
+    }
+
+    /** Reads the packed stylesheets that the contracts read so far depend on. */
+    async function dependencies() {
+      for (const id of Object.keys(contracts)) await expand(id)
+    }
+
+    return {
+      contracts,
+      dependencies,
+      files,
+      imports,
+      lazy,
+      modules,
+      prefetch,
+      readContract,
+      resolve,
+      visit,
+    }
+  }
+
+  async function compileEntry(
+    entry: Entry,
+    host: Host,
+    code?: string,
+    allSources = false,
+    everything = false,
+  ) {
     // The merged graph keeps every module an earlier compile reached, and a module's output
     // depends only on its own closure, so a build compiles each module once instead of once per
     // importer. In development, contribution sources join through the shared stylesheet's
-    // compile, so a module compile neither waits for discovery nor walks them. Builds still add
-    // every selector-interpolating source to each graph during discovery, and compile the shared
-    // stylesheet from its own closure so it does not depend on which modules merged first.
+    // compile, so a module compile neither waits for discovery nor walks them. Builds merge them
+    // before any module compiles, and compile the shared stylesheet from its own closure so it
+    // does not depend on which modules merged first.
     const merged =
       !native &&
       !everything &&
       (entry.environment.mode === 'dev' || !allSources)
+    const built =
+      merged && entry.environment.mode !== 'dev'
+        ? project(entry.environment)
+        : undefined
+
+    // Contributions merge first, so their text on disk never replaces code that earlier plugins
+    // rewrote for this transform.
+    if (built) await contribute(entry.environment, host)
+
+    const {
+      contracts,
+      dependencies,
+      files,
+      imports,
+      lazy,
+      modules,
+      prefetch,
+      readContract,
+      resolve,
+      visit,
+    } = walk(entry.environment, host, everything, built)
+
+    await visit(entry.file, code)
+
     const sources =
-      merged && !allSources && entry.environment.mode === 'dev'
+      merged && !allSources
         ? new Map<string, string>()
         : await discover(entry.environment, host)
 
@@ -1349,49 +1521,7 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       else if (selected) await visit(file, source)
     }
 
-    const loaded = new Set<string>()
-
-    async function dependencies(id: string): Promise<void> {
-      if (loaded.has(id)) return
-
-      loaded.add(id)
-
-      for (const dependency of stylesheetDependencies(id, contracts[id]!)) {
-        let owner = id
-
-        for (const specifier of dependency) {
-          if (
-            typeof specifier !== 'string' ||
-            !specifier ||
-            specifier.includes('\0')
-          )
-            throw new Error('Invalid packed stylesheet dependency.')
-
-          const target = await resolve(specifier, owner)
-          if (!target || !Path.isAbsolute(target.id))
-            throw new Error('Unable to resolve packed stylesheet dependency.')
-
-          imports[owner] ??= Object.create(null)
-          imports[owner]![specifier] = target.id
-
-          contracts[target.id] ??= (await readContract(
-            target.id.split(/[?#]/)[0]!,
-            true,
-          ))!
-
-          await dependencies(target.id)
-          owner = target.id
-        }
-      }
-    }
-
-    for (const id of Object.keys(contracts)) await dependencies(id)
-
-    // The entry's authored import closure scopes document initialization in
-    // builds, including packed contracts reached through other contracts.
-    for (const id of entryContracts)
-      for (const target of Object.values(imports[id] ?? {}))
-        if (target !== null) entryContracts.add(target)
+    await dependencies()
 
     // Static and lazy edges let a served document keep only the catalogs its scripts reach.
     const staged = new Map<string, ReadonlySet<string>>()
@@ -1449,26 +1579,28 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       }
     }
 
-    // The graph publishes after the compile succeeds, so a broken edit keeps
+    // The edges publish after the compile succeeds, so a broken edit keeps
     // scoping documents through the last good graph beside the kept catalogs.
-    graphs.set(
-      entry.file,
-      new Set([...[...connected].map(sourceId), ...entryContracts]),
-    )
-
     for (const [id, targets] of staged) edges.set(id, targets)
 
-    // Packed dependencies contribute catalogs beside the modules compiled here.
-    const compiled = { ...contracts, ...result.contracts }
+    // Packed dependencies contribute catalogs beside the modules compiled here. A build's walk
+    // stops at merged modules, so its graph supplies the ones earlier walks read.
+    const compiled = {
+      ...(built?.contracts ?? contracts),
+      ...result.contracts,
+    }
 
     // A module owns its catalog keys; recompiling it replaces every
     // configuration it had, including a module that no longer emits a contract.
-    for (const id of new Set([
-      ...Object.keys(modules),
-      ...Object.keys(compiled),
-    ]))
-      for (const key of catalogs.keys())
-        if (key.startsWith(`${id}\0`)) catalogs.delete(key)
+    for (const key of catalogs.keys()) {
+      const id = key.split('\0')[0]!
+
+      if (
+        Object.hasOwn(built?.modules ?? modules, id) ||
+        Object.hasOwn(compiled, id)
+      )
+        catalogs.delete(key)
+    }
 
     const configurations = new Map<string, Catalogs.Catalog>()
     for (const [id, contract] of Object.entries(compiled))
@@ -1478,8 +1610,8 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
         configurations.set(key, configuration)
       }
 
-    // Development renders the shared stylesheet for its own request only; transforms and module
-    // stylesheets read module outputs.
+    // The shared stylesheet renders for its own request only; transforms and module stylesheets
+    // read module outputs.
     async function renderShared() {
       const owners = new Map<string, string>()
 
@@ -1634,13 +1766,9 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       return { css: new TextDecoder().decode(shared.code), map: sharedMap }
     }
 
-    const sharedOutput =
-      entry.environment.mode !== 'dev' || allSources
-        ? await renderShared()
-        : {
-            css: '',
-            map: Mapping.toEncodedMap(new Mapping.GenMapping()),
-          }
+    const sharedOutput = allSources
+      ? await renderShared()
+      : { css: '', map: Mapping.toEncodedMap(new Mapping.GenMapping()) }
 
     const output = result.modules[sourceId(entry.file)]!
 
@@ -1842,7 +1970,7 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
   ) {
     if (!bundle || !chunk) return [...catalogs.values()]
 
-    const contracts = new Set<string>()
+    const reached = new Set<string>()
     const visited = new Set<string>()
 
     function collect(name: string) {
@@ -1853,11 +1981,8 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
       const output = bundle![name]
       if (output?.type !== 'chunk') return
 
-      // Source graphs follow authored imports, so a configuration compiled away
-      // from the bundle still initializes the pages that authored it.
       for (const id of Object.keys(output.modules))
-        for (const contract of graphs.get(normalize(id)) ?? [])
-          contracts.add(contract)
+        reached.add(sourceId(normalize(id)))
 
       for (const imported of [...output.imports, ...output.dynamicImports])
         collect(imported)
@@ -1865,8 +1990,13 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
     collect(chunk.fileName)
 
+    // Links follow authored imports, so a configuration compiled away from the bundle still
+    // initializes the pages that authored it.
+    for (const id of reached)
+      for (const target of links.get(id) ?? []) reached.add(target)
+
     return [...catalogs]
-      .filter(([key]) => contracts.has(key.split('\0')[0]!))
+      .filter(([key]) => reached.has(key.split('\0')[0]!))
       .map(([, configuration]) => configuration)
   }
 
@@ -2058,9 +2188,15 @@ export function zyzz(options: zyzz.Options = {}): Plugin {
 
   return {
     buildStart() {
+      const previous = projects.get(this.environment)
+
       edgeMemos.delete(this.environment)
       reads.delete(this.environment)
       lookups.delete(this.environment)
+      projects.delete(this.environment)
+
+      // A rebuild walks its modules again, and the compiler reuses those that did not change.
+      if (previous) project(this.environment).compiler = previous.compiler
     },
     config: {
       order: 'post',
@@ -2717,10 +2853,12 @@ type Lookups = {
   resolutions: Map<string, ReturnType<Host['resolve']>>
 }
 
-/** One development environment's merged source graph and its last compilation. */
+/** One environment's merged source graph and its last compilation. */
 type Project = {
   compiler: Graph.create.ReturnType
   contracts: Record<string, string>
+  /** A build's contribution sources, which merge once before any module compiles. */
+  contributed: Promise<void> | undefined
   /** Compiles a closure alone while the merged graph fails. */
   fallback: Graph.create.ReturnType
   imports: Record<string, Record<string, string | null>>

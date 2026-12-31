@@ -2,7 +2,7 @@
 
 Compiler, runtime, React render, theme, and type-instantiation benchmarks, with comparison adapters for Panda CSS, StyleX, Tailwind, Tamagui, and vanilla-extract. Comparison workloads are defined in `Corpus.ts`; pipeline benchmarks live beside their modules as `src/**/*.bench.ts`. Reports are written under the ignored `bench/results/` directory.
 
-Zyzz comparison lanes use `cssOutput: 'grouped'`, except the source lane, which compiles authored modules with atomic output and `composition: 'independent'`. Atomic output with ordered composition stays the application default and keeps its browser correctness coverage.
+Zyzz comparison lanes use `cssOutput: 'grouped'`, except the source and variants lanes, which compile authored modules with atomic output and `composition: 'independent'`. Atomic output with ordered composition stays the application default and keeps its browser correctness coverage.
 
 ## Commands
 
@@ -58,7 +58,7 @@ The Verify workflow runs application correctness tests and TypeScript checks sep
 
 `Compilation.bench.ts` compiles the nine literal workloads in `Corpus.ts`, from three to 1,000 components, covering repeated, unique, partially shared, palette, independent, sparse, and mixed shapes. Values use fixed integer mixing. All components stay in the browser bundle; no reset, preset theme, responsive rules, or unused components are included.
 
-The application workload draws 300 components from 12 UI shapes on one design scale, and about 5% carry one off-scale value. Its `zyzz-source` lane compiles one authored module with `Transform.compile`, atomic output, and `composition: 'independent'`, then bundles the rewritten module. The module's private `namespace styles` matches the other fixtures' private definitions.
+The application workload draws 300 components from 12 UI shapes on one design scale, and about 5% carry one off-scale value. Its `zyzz-source` lane compiles one authored module into one stylesheet, as Vite builds do, with atomic output and `composition: 'independent'`, then bundles the rewritten module. The module's private `namespace styles` matches the other fixtures' private definitions.
 
 The source lane runs for every workload but gates only the application workload, on total gzip. Parsing and module rewriting fall outside the other lanes' timing boundaries, and module-qualified names add raw bytes that compression removes.
 
@@ -148,7 +148,7 @@ An earlier run ([34467564716](https://github.com/wevm/zyzz/actions/runs/34467564
 | Commit + layout | Commit plus a forced geometry read, including pending style and layout work        |
 | Frame           | Two animation frames after commit; includes refresh wait, not exact paint CPU time |
 
-These measure warm client operations with styles already loaded, not cold navigation, hydration, GPU presentation, or isolated React CPU time. Render timings are the primary runtime report; performance is advisory until repeated runs establish variance, while missing data and correctness failures fail CI. Callable and override cases compare all seven adapters; dynamic slots compare Zyzz and native CSS only. In PR runs the base source is measured with the candidate harness; a base that predates grouped output marks that baseline unavailable.
+These measure warm client operations with styles already loaded, not cold navigation, hydration, GPU presentation, or isolated React CPU time. Render timings are the primary runtime report; performance is advisory until repeated runs establish variance, while missing data and correctness failures fail CI. Callable and override cases compare all seven adapters; dynamic slots compare Zyzz and native CSS only. In PR runs the base source is measured with the candidate harness; a base that predates sorted stylesheets marks that baseline unavailable.
 
 ## Source Pipeline
 
@@ -194,7 +194,7 @@ pnpm exec vp test bench src/cx.bench.ts src/cx.bindings.bench.ts --run --no-file
 - **Conditional recipes** compile static and three-condition recipes through the real compiler and measure default and conditional selection separately.
 - **Payloads** bind values to fixed slots; changing values adds no stylesheet rules.
 - **Composition** uses the same small, repeated, mostly unique, and component projects as the browser checks, across React and HTML output and direct and immutable bound applications. [Matched review measurements](Composition-review.md) record all 32 lanes with complete artifact accounting.
-- **Packed variants** (`src/variants.packed.bench.ts`) measure compiler consumption of versioned contracts at 10/100 applications. The `variants` runtime and render lanes compare native CSS, Panda, StyleX, and Zyzz; [packed and web measurements](Web-variants.md) record delivery, application timings, and the render verification boundary.
+- **Packed variants** (`src/variants.packed.bench.ts`) measure compiler consumption of versioned contracts at 10/100 applications. The `variants` runtime and render lanes compare native CSS, Panda, StyleX, and Zyzz; [packed and web measurements](Web-variants.md) record delivery, application timings, and the render verification boundary. Zyzz runtime lanes compile through a module graph into one stylesheet, as Vite builds do.
 
 Delivery reports separate CSS, JavaScript, serialized attributes, class strings, and server-rendered markup. Client transfer sums CSS and JavaScript; hydrated transfer adds markup. Attribute, class, and helper-only diagnostics are never added to transfer totals.
 
@@ -233,6 +233,10 @@ Tamagui joins the compiler, theme, runtime, and render comparisons through flatt
 ## Native compiler and renders
 
 [Native benchmarks](native/README.md) compare Zyzz, React Native `StyleSheet`, and Unistyles in matched compiler pipelines and release-mode iOS/Android layout workloads. Results are separate from browser measurements.
+
+## StyleX Rust compiler
+
+`node bench/stylex/Run.ts` compares Zyzz's Rust compiler with StyleX's unpublished one on single modules, multi-module projects, and StyleX's own product styles. [Workloads and timing boundaries](./stylex/README.md) cover full builds, development rebuilds, new processes, and production Vite builds.
 
 ## Application adapter workload
 

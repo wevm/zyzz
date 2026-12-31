@@ -62,7 +62,11 @@ export function commands() {
 
     const javascript = result.outputFiles[0]!.text
     const sizes = {
-      cssOutput: options.library === 'zyzz' ? 'grouped' : undefined,
+      cssOutput: (() => {
+        if (options.library !== 'zyzz') return undefined
+
+        return options.kind === 'variants' ? 'atomic' : 'grouped'
+      })(),
       cssRaw: Buffer.byteLength(output.css),
       cssBrotli: Zlib.brotliCompressSync(output.css).byteLength,
       cssGzip: Zlib.gzipSync(output.css).byteLength,
@@ -97,7 +101,6 @@ export function commands() {
           groups,
           userAgent,
           version: 1,
-          zyzzCssOutput: 'grouped',
           node: process.version,
           platform: `${Os.platform()} ${Os.arch()}`,
           cpu: Os.cpus()[0]?.model,

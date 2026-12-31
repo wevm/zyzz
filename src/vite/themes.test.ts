@@ -191,7 +191,10 @@ describe('zyzz', () => {
           )
         else
           expect(result).toMatchInlineSnapshot(
-            `"body{color:light-dark(#000,#fff)}.z_YiE3S90{padding:1px}"`,
+            `
+            "body{color:light-dark(#000,#fff)}
+            .z_YiE3S90{padding:1px}"
+          `,
           )
 
         await Vite.build({ ...config, build: { cssTarget: 'chrome123' } })

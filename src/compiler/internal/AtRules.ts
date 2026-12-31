@@ -57,6 +57,9 @@ export function transform<C extends Lightning.CustomAtRules>(
 
 /** Renames actual at-keywords without touching strings, comments, or function arguments. */
 export function rename(source: string, before: string, after: string): string {
+  // Hosts rename every sheet they serve, and few hold the keyword.
+  if (!new RegExp(`@${before}`, 'i').test(source)) return source
+
   let output = ''
   let quote = ''
   let parentheses = 0

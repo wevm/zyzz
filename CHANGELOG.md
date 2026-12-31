@@ -1,5 +1,19 @@
 # zyzz
 
+## 0.0.49
+
+### Patch Changes
+
+- 909237b: Improved compile times. The native compiler parses and transforms the modules of a graph on several threads, the Vite plugin finds imports natively, builds without source maps skip them, development rebuilds exchange only the modules that changed with the native compiler, `zyzz/compiler` loads from one file in a tenth of the time, and the Linux x64 addon keeps the code of short processes together.
+- 909237b: Fixed nested `cx` calls such as `cx(cx(a(), on && b()), c())`, whose compiled code read definitions that the output no longer declared.
+- 909237b: Folded `cx` calls that combine one `variants` application with styles into plain props, which drops the runtime helper and the variant's callable. Conditional rules, such as variant choices, now share classes between styles that never combine.
+- 909237b: Folded style applications and `cx` calls inside function declarations and classes to plain class strings in production graph compiles, when no import cycle can call them before their definitions initialize. Definitions that nothing else reads, and their runtime import, leave the output.
+- 909237b: Fixed declaration values, theme values, and conditions that span lines, which failed to compile with "Emitted CSS rule has no block."
+- 909237b: Fixed Vite builds that lost the rules of a definition from a package without side effects, once its importers held the compiled class names.
+- 909237b: Fixed CLI and Metro builds that could miss an edit of equal length made within milliseconds of the previous one.
+- 909237b: Changed Vite builds to deliver the rules of every module in one stylesheet, which follows imported CSS in the same file. Modules share equal rules there, sorted by property. Shared classes in Vite, CLI, and unplugin builds take names from their declarations, such as `zcred` for `color: red`.
+- 909237b: Fixed Vite builds whose time grew with the square of the module count, and builds that dropped code earlier plugins had rewritten.
+
 ## 0.0.48
 
 ### Patch Changes

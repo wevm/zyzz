@@ -12,7 +12,8 @@ import type * as Css from '../../web/Css.js'
 import * as Identity from '../../internal/Identity.js'
 import { MissingTransformError } from '../../styleFunction.js'
 import type * as Query from '../../internal/Query.js'
-import * as Source from '../Source.js'
+import type * as Source from '../Source.js'
+import { ExtractError } from './ExtractError.js'
 import * as Style from '../../Style.js'
 import * as Theme from '../../internal/Theme.js'
 import * as Token from '../../internal/Token.js'
@@ -74,7 +75,7 @@ export declare namespace decode {
 function failure(error: Failure): Error {
   switch (error.name) {
     case 'Source.ExtractError':
-      return new Source.ExtractError(
+      return new ExtractError(
         (error.diagnostics ?? []).map((diagnostic) =>
           Object.freeze({
             code: diagnostic.code as Source.Diagnostic['code'],

@@ -4563,15 +4563,16 @@ const propertyAliases = {
 } as const satisfies Record<string, keyof typeof properties>
 
 /** Supported literal properties, including equivalent legacy spellings. */
-export const rules = {
-  ...properties,
-  ...Object.fromEntries(
+// Spreading the large table into a new object costs several milliseconds at startup.
+export const rules = /*#__PURE__*/ Object.assign<object, object>(
+  properties,
+  Object.fromEntries(
     Object.entries(propertyAliases).map(([name, property]) => [
       name,
       properties[property],
     ]),
   ),
-} as typeof properties & {
+) as unknown as typeof properties & {
   readonly [property in keyof typeof propertyAliases]: (typeof properties)[(typeof propertyAliases)[property]]
 }
 

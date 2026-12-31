@@ -4,7 +4,8 @@
  * @module
  */
 import * as Binding from '../../internal/Binding.js'
-import * as Token from '../../internal/Token.js'
+import * as Reference from '../../internal/Reference.js'
+import type * as Token from '../../internal/Token.js'
 import type * as Style from '../../Style.js'
 import * as Css from '../Css.js'
 import type * as Block from './Block.js'
@@ -54,9 +55,9 @@ export function encode(options: Css.compile.Options): string {
     return add(value, () => {
       const fields: Record<string, unknown> = { keys: Object.keys(value) }
 
-      if (value[Token.complete]) fields.complete = true
+      if (value[Reference.complete]) fields.complete = true
 
-      const identity = value[Token.identity]
+      const identity = value[Reference.identity]
       if (typeof identity === 'string') fields.identity = identity
 
       if (value.variableSet) fields.variableSet = true
@@ -82,18 +83,19 @@ export function encode(options: Css.compile.Options): string {
         value[Binding.dynamic] === true,
       ])
 
-    if (Token.is(value))
+    if (Reference.is(value))
       return add(value, () => [
         't',
         contract(value.contract),
         value.group,
         value.path,
         tokenValue(value.value),
-        (value as Partial<Record<typeof Token.web, boolean>>)[Token.web] ===
-          true,
+        (value as Partial<Record<typeof Reference.web, boolean>>)[
+          Reference.web
+        ] === true,
       ])
 
-    if (Token.isExpression(value))
+    if (Reference.isExpression(value))
       return add(value, () => [
         'e',
         Object.hasOwn(value, 'group')
@@ -114,7 +116,8 @@ export function encode(options: Css.compile.Options): string {
   function tokenValue(input: unknown): unknown {
     if (typeof input === 'string') return input
     if (typeof input === 'number') return number(input)
-    if (Token.is(input) || Token.isExpression(input)) return [reference(input)]
+    if (Reference.is(input) || Reference.isExpression(input))
+      return [reference(input)]
 
     if (typeof input === 'object' && input !== null)
       return {
@@ -132,7 +135,7 @@ export function encode(options: Css.compile.Options): string {
     if (references.has(value)) return references.get(value)
 
     const index =
-      Binding.is(value) || Token.is(value) || Token.isExpression(value)
+      Binding.is(value) || Reference.is(value) || Reference.isExpression(value)
         ? reference(value)
         : undefined
 
@@ -343,8 +346,10 @@ export function encode(options: Css.compile.Options): string {
     Object.entries(options.vars).map(([name, value]) => {
       if (value === null || value === undefined) return [name, null]
 
-      const metadata = Object.getOwnPropertyDescriptor(value, Token.definition)
-        ?.value as Token.Metadata | undefined
+      const metadata = Object.getOwnPropertyDescriptor(
+        value,
+        Reference.definition,
+      )?.value as Token.Metadata | undefined
 
       return [name, value && metadata ? theme(metadata) : false]
     })

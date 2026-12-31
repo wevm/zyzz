@@ -4,6 +4,7 @@ import type * as Vars from '../Vars.js'
 import type * as Theme from '../internal/Theme.js'
 import * as Token from '../internal/Token.js'
 import type * as Native from '../internal/NativeProperties.js'
+import { CompileError, SelectionError } from './internal/StyleSheetErrors.js'
 import * as Values from './internal/Values.js'
 import * as Color from './internal/Color.js'
 import * as Scalar from './internal/Scalar.js'
@@ -11,6 +12,8 @@ import * as Calculation from './internal/Calculation.js'
 import * as Tokens from './internal/Tokens.js'
 
 const properties = Scalar.properties
+
+export { CompileError, SelectionError }
 
 /** Frozen native overlay style with zero physical offsets. */
 export const absoluteFill = Object.freeze({
@@ -23,30 +26,6 @@ export const absoluteFill = Object.freeze({
 
 /** Explicit set alternative, never inferred from a device. */
 export type ColorScheme = 'dark' | 'light'
-
-/** Failure to represent the supplied definitions on the native target. */
-export class CompileError extends Error {
-  /** Copies and freezes diagnostic paths in authored order. */
-  constructor(diagnostics: readonly Diagnostic[]) {
-    super(
-      diagnostics
-        .map(({ message, path }) => `${JSON.stringify(path)}: ${message}`)
-        .join('\n'),
-    )
-    this.diagnostics = Object.freeze(
-      diagnostics.map((diagnostic) =>
-        Object.freeze({
-          ...diagnostic,
-          path: Object.freeze([...diagnostic.path]),
-        }),
-      ),
-    )
-  }
-  /** Target capability failures, including the selected table when relevant. */
-  readonly diagnostics: readonly Diagnostic[]
-  /** Stable namespaced error identifier. */
-  override name = 'StyleSheet.CompileError'
-}
 
 /**
  * Resolves portable tokens into two static scheme tables per supplied set.
@@ -564,16 +543,6 @@ export declare namespace select {
     /** Own label in the compiled tables. */
     readonly set: themeName
   }
-}
-
-/** Rejected lookup of a precompiled native table. */
-export class SelectionError extends Error {
-  /** Explains the invalid selection without compiling replacement styles. */
-  constructor(message: string) {
-    super(message)
-  }
-  /** Stable namespaced error identifier. */
-  override name = 'StyleSheet.SelectionError'
 }
 
 /** Native styles, nested arrays, and conditional absence for composition. */

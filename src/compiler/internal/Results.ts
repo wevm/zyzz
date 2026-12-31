@@ -3,17 +3,19 @@
  * @module
  */
 import type * as Mapping from '@jridgewell/gen-mapping'
-import * as StyleSheet from '../../react-native/StyleSheet.js'
-import * as Variants from '../../react-native/Variants.js'
+import * as StyleSheetErrors from '../../react-native/internal/StyleSheetErrors.js'
+import * as VariantsErrors from '../../react-native/internal/VariantsErrors.js'
+import type * as StyleSheet from '../../react-native/StyleSheet.js'
 import * as Css from '../../web/Css.js'
 import * as ClassName from '../../web/internal/ClassName.js'
 import * as Engine from '../../web/internal/Engine.js'
 import * as Wire from '../../web/internal/Wire.js'
 import type * as Graph from '../Graph.js'
 import * as Native from '../Native.js'
-import * as Source from '../Source.js'
+import type * as Source from '../Source.js'
 import type * as Transform from '../Transform.js'
 import * as Edits from './Edits.js'
+import { ExtractError } from './ExtractError.js'
 import * as Modules from './Modules.js'
 import * as Stylesheets from './Stylesheets.js'
 
@@ -147,23 +149,21 @@ export function dependencies(
 
 function failure(error: Failure): Error {
   if (error.name === 'Source.ExtractError')
-    return new Source.ExtractError(
-      error.diagnostics as readonly Source.Diagnostic[],
-    )
+    return new ExtractError(error.diagnostics as readonly Source.Diagnostic[])
   if (error.name === 'Css.CompileError')
     return new Css.CompileError(error.diagnostics as readonly Css.Diagnostic[])
   if (error.name === 'Native.CompileError')
     return new Native.CompileError(error.message)
   if (error.name === 'StyleSheet.CompileError')
-    return new StyleSheet.CompileError(
+    return new StyleSheetErrors.CompileError(
       error.diagnostics as readonly StyleSheet.Diagnostic[],
     )
   if (error.name === 'StyleSheet.SelectionError')
-    return new StyleSheet.SelectionError(error.message)
+    return new StyleSheetErrors.SelectionError(error.message)
   if (error.name === 'Stylesheets.ConflictError')
     return new Stylesheets.ConflictError(error.source ?? '', error.message)
   if (error.name === 'Variants.CompileError')
-    return new Variants.CompileError(error.message)
+    return new VariantsErrors.CompileError(error.message)
   if (error.name === 'SyntaxError') return new SyntaxError(error.message)
 
   return new Error(error.message)

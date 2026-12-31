@@ -54,7 +54,9 @@ export function load(): Exports {
 }
 
 function resolve(): Exports {
-  const require = Module.createRequire(import.meta.url)
+  // Creating a resolver reads package scopes, which a local addon never needs.
+  const require = (candidate: string) =>
+    Module.createRequire(import.meta.url)(candidate) as unknown
   const directory = Path.dirname(Url.fileURLToPath(import.meta.url))
   const failures: [string, unknown][] = []
 
@@ -70,7 +72,14 @@ function resolve(): Exports {
       if (candidate === local && !Fs.existsSync(local)) continue
 
       try {
-        return require(candidate) as Exports
+        if (candidate !== local) return require(candidate) as Exports
+
+        // `require` would resolve the path again, which takes longer than loading the addon.
+        const module = { exports: {} as Exports }
+
+        process.dlopen(module, local)
+
+        return module.exports
       } catch (error) {
         failures.push([candidate, error])
       }
@@ -105,14 +114,14 @@ function targets(): readonly string[] {
 
 /** Detects musl libc, whose binaries differ from glibc builds. */
 function musl(): boolean {
-  const report = process.report?.getReport() as
-    | { header?: { glibcVersionRuntime?: string } }
-    | undefined
-  if (report?.header?.glibcVersionRuntime) return false
-
+  // Both libraries install `ldd` as a script that names them. A report takes milliseconds.
   try {
     return Fs.readFileSync('/usr/bin/ldd', 'utf8').includes('musl')
   } catch {
-    return true
+    const report = process.report?.getReport() as
+      | { header?: { glibcVersionRuntime?: string } }
+      | undefined
+
+    return !report?.header?.glibcVersionRuntime
   }
 }

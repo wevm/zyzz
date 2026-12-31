@@ -1,7 +1,4 @@
 /** Derives portable identifiers without source locations or process-global counters. @module */
-import * as Binding from './Binding.js'
-import * as Token from './Token.js'
-import type * as Style from '../Style.js'
 
 /** Encodes both hash streams in eleven CSS identifier characters. */
 export function compact(value: string): string {
@@ -68,46 +65,6 @@ export function hash(value: string): string {
     b = Math.imul(b, 33) ^ code
   }
   return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`
-}
-
-/** Names ordered style data consistently in runtime and extraction. */
-export function style(input: Style.NamedStyle, namespace?: string): string {
-  function value(input: Style.Declaration['value']): unknown {
-    if (Binding.is(input)) return ['variable', input.name]
-    if (Token.is(input))
-      return ['token', input.contract[Token.identity], input.path, input.value]
-    if (Token.isExpression(input))
-      return [
-        'expression',
-        input.parts.map((part) =>
-          typeof part === 'string' ? part : value(part),
-        ),
-      ]
-    return input
-  }
-  function shape(style: Style.NamedStyle): unknown {
-    if (style.targets) {
-      const { targets, ...shared } = style
-      return [
-        shape(shared),
-        targets.native ?? null,
-        targets.ios ?? null,
-        targets.android ?? null,
-        targets.web ? shape(targets.web) : null,
-      ]
-    }
-    if (style.rules)
-      return style.rules.map((rule) => [
-        rule.condition ?? '',
-        shape(rule.style),
-      ])
-    return style.declarations.map((declaration) => [
-      declaration.property,
-      value(declaration.value),
-      !!declaration.important,
-    ])
-  }
-  return `z-${namespace ? `${namespace}-` : ''}content-${name(JSON.stringify(shape(input)))}`
 }
 
 /** Names a complete ordered composition, including repeated definitions. */

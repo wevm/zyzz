@@ -1,7 +1,10 @@
 /** Compiles finite shared recipes into bounded native selection tables. @module */
 import type * as Recipe from '../internal/Recipe.js'
 import type * as Style from '../Style.js'
+import { CompileError } from './internal/VariantsErrors.js'
 import * as StyleSheet from './StyleSheet.js'
+
+export { CompileError }
 
 /** Native recipe tables with the same finite choice metadata as web recipes. */
 export type Definition<
@@ -113,10 +116,4 @@ export declare namespace compile {
     recipe extends Recipe.Definition = Recipe.Definition,
     themeName extends string = string,
   > = Definition<recipe, themeName>
-}
-
-/** Invalid or unbounded static recipe data. */
-export class CompileError extends Error {
-  /** Stable namespaced diagnostic name. */
-  override name = 'Variants.CompileError'
 }

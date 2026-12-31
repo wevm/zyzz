@@ -118,9 +118,7 @@ async function compile(context: Context, source: string) {
     owners: graph.sharedAssetOwners ?? {},
   })
 
-  async function compileShared(
-    stylesheet: ReturnType<typeof Stylesheets.render>,
-  ) {
+  async function compileShared(stylesheet: Stylesheets.Rendered) {
     const assets = new Map<string, string>()
     for (const [placeholder, target] of Object.entries(stylesheet.assets)) {
       const raw = target.split(/[?#]/)[0]!

@@ -90,6 +90,7 @@ fn options(input: &Input) -> transform::Options<'_, '_> {
         schemes: None,
         settled: None,
         shared: None,
+        sorted: false,
         source: &input.source,
         style_classes: None,
         unmapped: false,

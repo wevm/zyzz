@@ -1203,6 +1203,7 @@ pub fn transform(input: &Value, separate: Option<&str>) -> Result<String> {
             schemes: field("schemes").and_then(Value::as_bool),
             settled: None,
             shared: options.shared,
+            sorted: false,
             source: &source,
             style_classes: None,
             unmapped: false,

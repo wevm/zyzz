@@ -535,6 +535,7 @@ impl Transforms<'_> {
                 } else {
                     Shared::All
                 }),
+                sorted: options.sorted,
                 source,
                 style_classes: Some(&style_classes),
                 unmapped: options.unmapped,
@@ -3503,17 +3504,21 @@ impl<'a> Build<'_, 'a> {
 
     /// The owners whose unit names a module may reuse. Hosts that compile a module within several
     /// graphs must name it the same in each, so it reuses only names its dependencies introduce.
+    /// A namespace prefix has its module's meaning, so equal text of other modules may differ.
     fn visible(
         &self,
         module_id: &Arc<str>,
+        module: &Module,
         closures: &mut FxHashMap<Arc<str>, Arc<FxHashSet<Arc<str>>>>,
     ) -> Visibility {
-        if self.options.complete {
+        if !self.options.complete {
+            Visibility::Owners(self.closure(module_id, closures))
+        } else if module.namespaces.is_empty() {
             Visibility::Content {
                 sorted: self.options.sorted,
             }
         } else {
-            Visibility::Owners(self.closure(module_id, closures))
+            Visibility::Owners(Arc::default())
         }
     }
 
@@ -4610,7 +4615,8 @@ impl<'a> Build<'_, 'a> {
             Some(executor) if previous.is_none() && order.len() >= CONCURRENT => {
                 let visible: Vec<Visibility> = order
                     .iter()
-                    .map(|id| self.visible(id, &mut closures))
+                    .zip(&extracted)
+                    .map(|(id, module)| self.visible(id, module, &mut closures))
                     .collect();
 
                 self.transform(executor, &transforms, &extracted, &visible)
@@ -4641,7 +4647,7 @@ impl<'a> Build<'_, 'a> {
             {
                 result?
             } else {
-                let visible = self.visible(module_id, &mut closures);
+                let visible = self.visible(module_id, &module, &mut closures);
                 let reads = transforms.read(position, module_id, &module);
                 let reusable = transformed.get(module_id).filter(|cached| {
                     Arc::ptr_eq(&cached.extracted, &module)

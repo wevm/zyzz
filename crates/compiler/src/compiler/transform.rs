@@ -62,6 +62,9 @@ pub struct Options<'s, 'a> {
     pub owners: Option<&'s Owners>,
     /// Class names of styles compiled elsewhere in the graph, by style identity.
     pub style_classes: Option<&'s FxHashMap<Arc<str>, Arc<str>>>,
+    /// The host sorts the rules of every module into one stylesheet. Each rule then holds one
+    /// line, and the CSS map stays empty, since no rule keeps its position.
+    pub sorted: bool,
     /// Leaves both source maps empty, for hosts that read none.
     pub unmapped: bool,
     /// Exported wrapper folds of imported source modules, by import specifier.
@@ -1872,8 +1875,6 @@ pub fn compile<'a>(
         styles: &styles,
         vars: (!vars.is_empty()).then_some(vars.as_slice()),
     };
-    // Sorting moves every rule, so no position in the module's stylesheet survives for a map.
-    let unmapped_css = options.unmapped || units.as_ref().is_some_and(|units| units.sorted());
     let mut emitted = if let Some(units) = units {
         css::compile(&css_options, Some(units))?
     } else {
@@ -2288,7 +2289,7 @@ pub fn compile<'a>(
     generator.runtime_import(&mut module, program, &state)?;
 
     let lines = Lines::new(source, &parsed.offsets);
-    let css_map = if unmapped_css {
+    let css_map = if options.sorted || options.unmapped {
         None
     } else {
         Some(generator.css_map(
@@ -2338,7 +2339,7 @@ pub fn compile<'a>(
         vars,
         ..
     } = emitted;
-    let (css, css_map) = rewrite_namespaces(css, &extracted.namespaces, css_map)?;
+    let (css, css_map) = rewrite_namespaces(css, &extracted.namespaces, css_map, options.sorted)?;
 
     Ok(Output {
         classes,
@@ -2407,14 +2408,21 @@ fn write_module_map(
 }
 
 /// Rewrites namespace-sensitive selectors with declarations, composing the CSS map. Modules
-/// without namespaces keep their CSS and map.
+/// without namespaces keep their CSS and map. With `lines`, each rule keeps its line and no map.
 fn rewrite_namespaces(
     css: String,
     namespaces: &[crate::web::internal::namespace::Definition],
     map: Option<EncodedSourceMap>,
+    lines: bool,
 ) -> Result<(String, EncodedSourceMap)> {
     if namespaces.is_empty() || css.is_empty() {
         return Ok((css, map.unwrap_or_default()));
+    }
+
+    if lines {
+        let css = crate::compiler::internal::namespaces::rewrite_lines(&css, namespaces)?;
+
+        return Ok((css, EncodedSourceMap::default()));
     }
 
     let (css, rewritten) =

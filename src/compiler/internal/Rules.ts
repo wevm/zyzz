@@ -22,7 +22,8 @@ export function sheet(rules: readonly string[]): string {
   const shared: string[] = []
 
   for (const rule of new Set(rules)) {
-    // The compiler names shared rules with conditions apart.
+    // The compiler names shared rules with conditions apart. Modules with namespaces share none,
+    // and a default namespace prefixes their selectors.
     if (/^(?:@[^{]*\{)*\.zzy/.test(rule)) conditional.push(rule)
     // Other shared rules move their selector last, so strings compare by property and then value.
     // CSS text holds no null character, which sorts a property before the names it starts.
@@ -33,7 +34,9 @@ export function sheet(rules: readonly string[]): string {
       shared.push(
         `${rule.slice(start, colon)}\0${rule.slice(colon + 1)}${rule.slice(0, start)}`,
       )
-    } else if (/^(?:@[^{]*\{)*\.z_[\w-]{6}[0-9a-z]+\{/.test(rule))
+    } else if (
+      /^(?:@[^{]*\{)*(?:[\w-]+\|\*)?\.z_[\w-]{6}[0-9a-z]+\{/.test(rule)
+    )
       contextual.push(rule)
     else if (rule) output.push(rule)
   }
